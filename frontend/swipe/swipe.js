@@ -775,7 +775,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     toggleBtn.dataset.loading = "false";
                     toggleBtn.disabled = false;
                     cardEl.classList.add("expanded");
-                    if (btnText) btnText.innerText = "Назад";
+                    if (btnText) btnText.innerText = "Свернуть";
                 }
             } else {
                 cardEl.classList.remove("expanded");

@@ -215,7 +215,7 @@
           toggleBtn.dataset.loading = "false";
           toggleBtn.disabled = false;
           card.classList.add("expanded");
-          if (btnLabel) btnLabel.innerText = "Назад";
+          if (btnLabel) btnLabel.innerText = "Свернуть";
 
           const yOffset = -80;
           const y = card.getBoundingClientRect().top +
