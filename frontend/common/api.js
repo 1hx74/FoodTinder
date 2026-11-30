@@ -5,6 +5,9 @@
 
 // API на том же хосте: запросы идут на /api/...
 const API_BASE = "";
+const AVATAR_CACHE_KEY = "global_cache_avatar";
+const AVATAR_MAX_DIMENSION = 512;
+const AVATAR_JPEG_QUALITY = 0.82;
 
 class ApiError extends Error {
     constructor(message, status, data) {
@@ -26,6 +29,7 @@ function clearAllSessionCache() {
     localStorage.removeItem("username");
     localStorage.removeItem("email");
     localStorage.removeItem("global_cache_profile");
+    localStorage.removeItem("global_cache_avatar");
     localStorage.removeItem("global_cache_equipment");
     localStorage.removeItem("guest_cache_liked_ids");
     localStorage.removeItem("guest_cache_disliked_ids");
@@ -34,6 +38,122 @@ function clearAllSessionCache() {
     localStorage.removeItem("auth_cache_reaction_favorite");
     sessionStorage.removeItem("recipeQueue");
     sessionStorage.removeItem("selectedRecipe");
+}
+
+function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+        if (!blob) {
+            resolve(null);
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+        reader.onerror = () => reject(new Error("Не удалось прочитать изображение"));
+        reader.readAsDataURL(blob);
+    });
+}
+
+function loadImageElement(src) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("Не удалось декодировать изображение"));
+        img.src = src;
+    });
+}
+
+async function compressAvatarFile(file, {
+    maxDimension = AVATAR_MAX_DIMENSION,
+    quality = AVATAR_JPEG_QUALITY
+} = {}) {
+    if (!file || !(file instanceof Blob)) {
+        return file;
+    }
+    if (!file.type || !file.type.startsWith("image/") || file.type === "image/svg+xml") {
+        return file;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    try {
+        const img = await loadImageElement(objectUrl);
+        const origWidth = img.naturalWidth || img.width;
+        const origHeight = img.naturalHeight || img.height;
+
+        if (!origWidth || !origHeight) {
+            return file;
+        }
+
+        const scale = Math.min(1, maxDimension / Math.max(origWidth, origHeight));
+        const targetWidth = Math.max(1, Math.round(origWidth * scale));
+        const targetHeight = Math.max(1, Math.round(origHeight * scale));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+            return file;
+        }
+
+        const mimeType = file.type === "image/png" ? "image/jpeg" : "image/jpeg";
+        if (mimeType === "image/jpeg") {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, targetWidth, targetHeight);
+        }
+
+        ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+        const compressedBlob = await new Promise((resolve) => {
+            canvas.toBlob((blob) => resolve(blob), mimeType, quality);
+        });
+
+        if (!compressedBlob || compressedBlob.size === 0) {
+            return file;
+        }
+
+        // Не ухудшаем файл, если сжатый вариант оказался крупнее оригинала (например, компактный GIF/PNG)
+        if (scale === 1 && compressedBlob.size >= file.size) {
+            return file;
+        }
+
+        const baseName = (file.name || "avatar").replace(/\.[^.]+$/, "");
+        return new File([compressedBlob], `${baseName}.jpg`, {
+            type: mimeType,
+            lastModified: Date.now()
+        });
+    } catch (e) {
+        console.warn("[api.js] Не удалось сжать аватарку, отправляем оригинал:", e);
+        return file;
+    } finally {
+        URL.revokeObjectURL(objectUrl);
+    }
+}
+
+function readCachedAvatar() {
+    try {
+        const cached = localStorage.getItem(AVATAR_CACHE_KEY);
+        if (cached && (cached.startsWith("data:image/") || cached.startsWith("http") || cached.startsWith("/"))) {
+            return cached;
+        }
+    } catch (_) {}
+    return null;
+}
+
+function writeCachedAvatar(dataUrl) {
+    if (!dataUrl || typeof dataUrl !== "string") return;
+    try {
+        localStorage.setItem(AVATAR_CACHE_KEY, dataUrl);
+    } catch (e) {
+        console.warn("[api.js] Не удалось сохранить аватарку в кеш localStorage:", e);
+    }
+}
+
+function clearCachedAvatar() {
+    try {
+        localStorage.removeItem(AVATAR_CACHE_KEY);
+    } catch (_) {}
 }
 
 function formatAuthErrorMessage(status, rawState) {
@@ -126,17 +246,20 @@ async function rawRequest(endpoint, { method = "GET", body } = {}) {
 }
 
 const AuthAPI = {
+    compressAvatarFile,
+
     async login(email, password) {
+        clearCachedAvatar();
         const data = await rawRequest("/api/auth/login", {
             method: "POST",
-            body: { email: email, password } // <-- ЗДЕСЬ БЫЛО loginValue, СТАЛО email
+            body: { email: email, password }
         });
 
         if (data && data.access_token) {
             tokenStorage.set(data.access_token);
             const extractedUsername = data.username || email.split("@")[0];
             localStorage.setItem("username", extractedUsername);
-            localStorage.setItem("email", email); 
+            localStorage.setItem("email", email);
         }
 
         return data;
@@ -157,6 +280,7 @@ const AuthAPI = {
 
     // Шаг 2 регистрации: подтверждает код и сразу авторизует пользователя
     async verifyRegisterCode(email, code, customEndpoint = "/api/auth/register/verify") {
+        clearCachedAvatar();
         const data = await rawRequest(customEndpoint, {
             method: "POST",
             body: { email, code }
@@ -299,8 +423,11 @@ const AuthAPI = {
     },
 
     async uploadAvatar(file) {
+        const preparedFile = await compressAvatarFile(file);
+        const compressedDataUrl = await blobToDataUrl(preparedFile).catch(() => null);
+
         const fd = new FormData();
-        fd.append("file", file);
+        fd.append("file", preparedFile);
 
         const headers = {};
         const token = tokenStorage.get();
@@ -332,7 +459,37 @@ const AuthAPI = {
         }
 
         localStorage.removeItem("global_cache_profile");
-        return data;
+        clearCachedAvatar();
+
+        let resolvedAvatar = null;
+        const returnedUrl = data && typeof data === "object"
+            ? (data.avatar_url || data.url || data.avatar || null)
+            : null;
+
+        if (returnedUrl && typeof returnedUrl === "string") {
+            const fullReturnedUrl = returnedUrl.startsWith("/") ? `${API_BASE}${returnedUrl}` : returnedUrl;
+            try {
+                const imgResp = await fetch(fullReturnedUrl);
+                if (imgResp.ok) {
+                    const b = await imgResp.blob();
+                    resolvedAvatar = await blobToDataUrl(b);
+                }
+            } catch (_) {}
+            if (!resolvedAvatar) {
+                resolvedAvatar = compressedDataUrl || fullReturnedUrl;
+            }
+        } else if (compressedDataUrl) {
+            resolvedAvatar = compressedDataUrl;
+        }
+
+        if (resolvedAvatar) {
+            writeCachedAvatar(resolvedAvatar);
+        }
+
+        return {
+            ...(data && typeof data === "object" ? data : {}),
+            avatar_url: resolvedAvatar || returnedUrl || ""
+        };
     },
 
     async getNextRecipeId(excludedRecipeIds = [], customEndpoint = "/api/db/recipes/next") {
@@ -371,7 +528,7 @@ const AuthAPI = {
     async getFavorites(customEndpoint = "/api/db/recipes/favorite") {
         return await rawRequest(customEndpoint, { method: "GET" });
     },
-    
+
     async searchFavoriteRecipes(query = "") {
         const trimmed = String(query || "").trim();
         const endpoint = trimmed
@@ -413,7 +570,18 @@ const AuthAPI = {
         });
     },
 
-    async getMyAvatarUrl() {
+    async getMyAvatarUrl({ forceRefresh = false } = {}) {
+        if (!this.isAuthenticated()) {
+            return null;
+        }
+
+        if (!forceRefresh) {
+            const cached = readCachedAvatar();
+            if (cached) {
+                return cached;
+            }
+        }
+
         const headers = {};
         const token = tokenStorage.get();
         if (token) {
@@ -440,7 +608,11 @@ const AuthAPI = {
                 throw new ApiError(`Ошибка получения аватарки (${response.status})`, response.status, null);
             }
             const blob = await response.blob();
-            return URL.createObjectURL(blob);
+            const dataUrl = await blobToDataUrl(blob);
+            if (dataUrl) {
+                writeCachedAvatar(dataUrl);
+            }
+            return dataUrl || null;
         }
 
         let rawText = "";
@@ -471,7 +643,23 @@ const AuthAPI = {
             avatarUrl = `${API_BASE}${avatarUrl}`;
         }
 
-        return avatarUrl || null;
+        if (avatarUrl) {
+            try {
+                const imgResp = await fetch(avatarUrl);
+                if (imgResp.ok) {
+                    const imgBlob = await imgResp.blob();
+                    const dataUrl = await blobToDataUrl(imgBlob);
+                    if (dataUrl) {
+                        writeCachedAvatar(dataUrl);
+                        return dataUrl;
+                    }
+                }
+            } catch (_) {}
+            writeCachedAvatar(avatarUrl);
+            return avatarUrl;
+        }
+
+        return null;
     },
 
     setHeaderAvatar(url) {

@@ -1,10 +1,10 @@
 /**
- * ДЛЯ ЧЕГО: Это изолированный контроллер конкретно для страницы "Основная информация о пользователе".
- * Он отвечает исключительно за пользовательский интерфейс этой страницы:
- * 1. При открытии страницы запрашивает актуальные данные профиля (GET /api/db/me) и аватарку (GET /api/db/me/avatar).
- * 2. Обеспечивает интерактивное редактирование имени и загрузку аватарки на сервер (POST /api/db/me/avatar).
- * 3. Передает обновленные данные профиля (5 полей) в window.AuthAPI.updateProfile() (PATCH /api/db/me),
- *    затем делает обратную подгрузку и сверяет: сервер сохранил именно то, что мы отправили.
+- ДЛЯ ЧЕГО: Это изолированный контроллер конкретно для страницы "Основная информация о пользователе".
+- Он отвечает исключительно за пользовательский интерфейс этой страницы:
+- 1. При открытии страницы запрашивает актуальные данные профиля (GET /api/db/me) и аватарку (через кеш или GET /api/db/me/avatar).
+- 2. Обеспечивает интерактивное редактирование имени и загрузку сжатой аватарки на сервер (POST /api/db/me/avatar) с записью в кеш.
+- 3. Передает обновленные данные профиля (5 полей) в window.AuthAPI.updateProfile() (PATCH /api/db/me),
+-    затем делает обратную подгрузку и сверяет: сервер сохранил именно то, что мы отправили.
  */
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -45,10 +45,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (nameInput) nameInput.value = name;
     }
 
-    async function syncAvatarFromServer(fallbackUrl = "") {
+    async function syncAvatarFromServer(fallbackUrl = "", { forceRefresh = false } = {}) {
         let resolvedUrl = "";
         if (typeof window.AuthAPI.getMyAvatarUrl === "function") {
-            resolvedUrl = (await window.AuthAPI.getMyAvatarUrl()) || "";
+            try {
+                resolvedUrl = (await window.AuthAPI.getMyAvatarUrl({ forceRefresh })) || "";
+            } catch (_) {
+                resolvedUrl = "";
+            }
         }
         if (!resolvedUrl && fallbackUrl) {
             resolvedUrl = fallbackUrl;
@@ -105,7 +109,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     await loadUserProfile();
 
     // ==========================================
-    // 2. ЗАГРУЗКА АВАТАРКИ (POST /api/db/me/avatar)
+    // 2. ЗАГРУЗКА СЖАТОЙ АВАТАРКИ (POST /api/db/me/avatar)
     // ==========================================
     if (avatarImg && filePicker) {
         avatarImg.addEventListener("click", () => {
@@ -137,7 +141,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 if (typeof window.AuthAPI.updateHeaderUI === "function") {
                     window.AuthAPI.updateHeaderUI();
                 }
-                console.log("[profile.js] Аватар загружен:", currentAvatarUrl);
+                console.log("[profile.js] Аватар сжат и загружен");
                 alert("Аватарка успешно обновлена!");
             } catch (error) {
                 console.error("[profile.js] Ошибка загрузки аватарки:", error);
