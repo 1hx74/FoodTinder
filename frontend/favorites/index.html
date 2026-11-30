@@ -5,6 +5,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="/common/base.css" />
+    <link rel="stylesheet" href="/common/recipe-card.css" />
     <link rel="stylesheet" href="/favorites/style.css" />
 
     <style>
@@ -21,19 +22,19 @@
     </style>
     <title>FOODTINDER — Избранное</title>
     <!-- Скрываем страницу до проверки авторизации -->
-  <style>
-    html.auth-checking body {
-      visibility: hidden;
-    }
-  </style>
-  <!-- Проверка авторизации -->
-  <script>
-    document.documentElement.classList.add("auth-checking");
-  </script>
-  <script src="/common/api.js" defer></script>
-  <script src="/common/auth-guard.js" defer></script>
+    <style>
+      html.auth-checking body {
+        visibility: hidden;
+      }
+    </style>
+    <!-- Проверка авторизации -->
+    <script>
+      document.documentElement.classList.add("auth-checking");
+    </script>
+    <script src="/common/api.js" defer></script>
+    <script src="/common/auth-guard.js" defer></script>
   </head>
-  
+
   <body>
     <div class="div">
       <!-- 1. АДАПТИВНАЯ ШАПКА -->
@@ -80,7 +81,7 @@
       </main>
     </div>
 
-    <script src="/common/api.js"></script>
+    <script src="/common/recipe-card.js"></script>
     <script src="/favorites/favorites.js"></script>
   </body>
 </html>
