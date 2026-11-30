@@ -59,7 +59,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         console.warn("[filter.js] Не удалось загрузить настройки (возможно, это первый вход гостя):", loadError.message);
     }
 
-    // 3. Сбор всех активных значений и отправка на бэкенд / сохранение в кеш по клику на "Сохранить"
     const saveBtn = document.querySelector(".frame-40");
     if (saveBtn) {
         saveBtn.addEventListener("click", async () => {
@@ -77,22 +76,43 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const id = toggle.getAttribute("data-id");
                 if (!id) return;
 
-                if (type === "allergy" && !payload.allergies.includes(id)) payload.allergies.push(id);
-                else if (type === "diet" && !payload.diets.includes(id)) payload.diets.push(id);
-                else if (type === "religion" && !payload.religions.includes(id)) payload.religions.push(id);
-                else if (type === "equipment" && !payload.kitchen_equipment.includes(id)) payload.kitchen_equipment.push(id);
+                if (type === "allergy" && !payload.allergies.includes(id)) {
+                    payload.allergies.push(id);
+                } else if (type === "diet" && !payload.diets.includes(id)) {
+                    payload.diets.push(id);
+                } else if (type === "religion" && !payload.religions.includes(id)) {
+                    payload.religions.push(id);
+                } else if (type === "equipment" && !payload.kitchen_equipment.includes(id)) {
+                    payload.kitchen_equipment.push(id);
+                }
             });
 
-            console.log("===> [filter.js] Отправляем актуальные настройки (PATCH /api/db/me/preferences):", payload);
+            console.log(
+                "===> [filter.js] Отправляем актуальные настройки (PATCH /api/db/me/preferences):",
+                payload
+            );
 
             try {
                 const response = await window.AuthAPI.updatePreferences(payload);
-                if (response.code === 200 || response.state === "OK" || String(response.state || "").startsWith("OK")) {
+
+                if (
+                    response &&
+                    (
+                        response.code === 200 ||
+                        response.state === "OK" ||
+                        String(response.state || "").startsWith("OK")
+                    )
+                ) {
                     alert("✨ Изменения успешно сохранены! Профиль обновлен. ✨");
+                    window.location.href = "/account/";
+                } else {
+                    alert("Не удалось подтвердить сохранение настроек. Попробуйте ещё раз.");
                 }
+
             } catch (error) {
                 alert(`Ошибка сохранения: ${error.message}`);
             }
         });
     }
+
 });
