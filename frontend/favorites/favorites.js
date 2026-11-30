@@ -148,6 +148,168 @@
       </button>
     `;
 
+<<<<<<< HEAD
+=======
+    // Строка 3: Белки / Жиры / Углеводы
+    const row3 = document.createElement("div");
+    row3.className = "recipe-meta-row macros-row";
+    row3.innerHTML = `
+        <span>Белки: ${recipe.belki || 0} г</span>
+        <span>Жиры: ${recipe.fats || 0} г</span>
+        <span>Углеводы: ${recipe.uglevods || 0} г</span>
+    `;
+
+    metaCol.append(row1, row2, row3);
+
+    // 4. Блок «Оборудование:»
+    let equipmentSection = null;
+    if (Array.isArray(recipe.equipment) && recipe.equipment.length > 0) {
+        equipmentSection = document.createElement("div");
+        equipmentSection.className = "equipment-section";
+
+        const eqLabel = document.createElement("div");
+        eqLabel.className = "meta-label";
+        eqLabel.innerText = "Оборудование:";
+
+        const eqWrap = document.createElement("div");
+        eqWrap.className = "equipment-container";
+
+        recipe.equipment.forEach((rawKey) => {
+            const key = String(rawKey || "").trim();
+            if (!key) return;
+            const pill = document.createElement("div");
+            const isAvailable = userEquipment.includes(key);
+            pill.className = `equipment-pill ${isAvailable ? "available" : "unavailable"}`;
+            pill.innerText = EQUIPMENT_TRANSLATIONS[key] || key;
+            eqWrap.appendChild(pill);
+        });
+
+        equipmentSection.append(eqLabel, eqWrap);
+    }
+
+    // 5. Раскрывающаяся секция (Ингредиенты и Способ приготовления)
+    const expandable = document.createElement("div");
+    expandable.className = "expandable-section";
+
+    // Ингредиенты
+    const ingSection = document.createElement("div");
+    ingSection.className = "ingredients-section";
+
+    const ingLabel = document.createElement("div");
+    ingLabel.className = "meta-label";
+    ingLabel.innerText = "Ингредиенты:";
+
+    const ingList = document.createElement("ul");
+    ingList.className = "ingredients-list";
+
+    if (Array.isArray(recipe.ingredients) && recipe.ingredients.length > 0) {
+        recipe.ingredients.forEach((item) => {
+            const li = document.createElement("li");
+            li.className = "ingredient-item";
+
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "ingredient-name";
+            nameSpan.innerText = item.name || "";
+
+            const dotsSpan = document.createElement("span");
+            dotsSpan.className = "ingredient-dots";
+
+            const amountSpan = document.createElement("span");
+            amountSpan.className = "ingredient-amount";
+            amountSpan.innerText = formatIngredientMeasure(item.quantity, item.count);
+
+            li.append(nameSpan, dotsSpan, amountSpan);
+            ingList.appendChild(li);
+        });
+    } else {
+        ingList.innerHTML = `<li class="ingredient-item">Список продуктов не указан</li>`;
+    }
+    ingSection.append(ingLabel, ingList);
+
+    // Способ приготовления
+    const stepsSection = document.createElement("div");
+    stepsSection.className = "recipe-steps-section";
+
+    const stepsLabel = document.createElement("div");
+    stepsLabel.className = "meta-label";
+    stepsLabel.innerText = "Способ приготовления:";
+
+    const stepsText = document.createElement("div");
+    stepsText.className = "recipe-steps-text";
+    stepsSection.append(stepsLabel, stepsText);
+
+    expandable.append(ingSection, stepsSection);
+
+    // 6. Кнопка «Посмотреть рецепт» / «Назад»
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "div5";
+    toggleBtn.style.width = "100%";
+    toggleBtn.innerHTML = `<span class="div6">Посмотреть рецепт</span>`;
+
+    let stepsLoaded = false;
+    toggleBtn.addEventListener("click", async () => {
+        if (toggleBtn.dataset.loading === "true") return;
+
+        const isCurrentlyExpanded = card.classList.contains("expanded");
+        const btnLabel = toggleBtn.querySelector(".div6");
+
+        if (!isCurrentlyExpanded) {
+            toggleBtn.dataset.loading = "true";
+            toggleBtn.disabled = true;
+            if (btnLabel) btnLabel.innerText = "Загрузка...";
+
+            try {
+                if (!stepsLoaded) {
+                    stepsLoaded = true;
+                    const rawHyperText = recipe["hyper-text"] || recipe.hyper_text;
+                    await withTimeout(loadHyperTextContent(rawHyperText, stepsText), 1500);
+                }
+                await waitForImagesInContainer(stepsText);
+            } catch (err) {
+                console.error("[favorites.js] Ошибка при раскрытии рецепта:", err);
+            } finally {
+                toggleBtn.dataset.loading = "false";
+                toggleBtn.disabled = false;
+                card.classList.add("expanded");
+                if (btnLabel) btnLabel.innerText = "Свернуть";
+
+                const yOffset = -80;
+                const y = card.getBoundingClientRect().top +
+                            window.pageYOffset +
+                            yOffset;
+
+                window.scrollTo({
+                    top: y,
+                    behavior: "smooth"
+                });
+            }
+        } else {
+            card.classList.remove("expanded");
+            if (btnLabel) btnLabel.innerText = "Посмотреть рецепт";
+
+            // Возвращаем пользователя к карточке,
+            // из которой он открыл полный рецепт.
+            const yOffset = -80;
+            const y = card.getBoundingClientRect().top +
+                     window.pageYOffset +
+                     yOffset;
+
+            window.scrollTo({
+                top: y,
+                behavior: "smooth"
+            });
+        }
+    });
+
+    inner.append(textBlock, metaCol);
+    if (equipmentSection) {
+        inner.appendChild(equipmentSection);
+    }
+    inner.append(expandable, toggleBtn);
+
+    card.append(img, inner);
+>>>>>>> Kralina
     return card;
   }
 
