@@ -1,34 +1,72 @@
 @import url('/common/base.css');
 
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: auto;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+}
+
 /* Основной контейнер */
 .div {
   width: 100%;
-  height: 100%;
+  min-width: 280px;
+  max-width: 520px;
+  min-height: 100vh;
+  height: auto !important;
+  max-height: none !important;
   background: #ffffff;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  position: relative;
+  overflow: visible !important;
+}
+
+.main-content {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 12px clamp(10px, 6vw, 24px) 28px clamp(10px, 6vw, 24px);
 }
 
 /* =========================================================
    ЦЕНТРАЛЬНЫЙ КРУГ (Адаптивный)
    ========================================================= */
 .frame-15 {
-  width: clamp(80px, 18vh, 150px); 
-  aspect-ratio: 1 / 1; 
+  width: clamp(72px, 24vw, 132px);
+  aspect-ratio: 1 / 1;
   position: relative;
-  margin: clamp(10px, 3vh, 30px) auto clamp(10px, 1.5vh, 20px) auto; 
-  flex-shrink: 0; 
-  overflow: hidden; /* Чтобы картинка не вылезала за края круга */
+  margin: 4px auto clamp(8px, 2vw, 14px) auto;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
 }
 
 .ellipse-3 {
-  background: #d9d9d9;
-  border-radius: 50%;
   width: 100%;
   height: 100%;
-  object-fit: cover; /* Картинка заполняет круг, не искажаясь */
+  border-radius: 50%;
   display: block;
+}
+
+.big-avatar-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  z-index: 2;
 }
 
 /* Буква внутри большого круга (для тех, у кого нет аватарки) */
@@ -37,12 +75,13 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  color: #ffffff; 
+  color: #ffffff;
   font-family: var(--main-font);
-  font-size: clamp(32px, 8vh, 64px); /* Большой шрифт для большого круга */
+  font-size: clamp(28px, 10vw, 56px);
   font-weight: 700;
+  line-height: 1;
   pointer-events: none;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -56,10 +95,15 @@
 .div5 {
   text-align: center;
   font-family: var(--main-font);
-  font-size: clamp(18px, 2.5vh, 24px); 
+  font-size: clamp(16px, 5vw, 22px);
   font-weight: 700;
+  line-height: 1.2;
   color: #000000;
-  margin-bottom: clamp(8px, 1.5vh, 15px);
+  margin-bottom: clamp(6px, 1.5vw, 10px);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   flex-shrink: 0;
 }
 
@@ -68,8 +112,8 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
-  margin-bottom: clamp(15px, 3vh, 30px); 
+  gap: 6px;
+  margin-bottom: clamp(10px, 2.5vw, 18px);
   flex-shrink: 0;
 }
 
@@ -81,8 +125,9 @@
 .div7 .div4, .div9 .div4, .logout-link .div4 {
   color: #000000;
   font-family: var(--main-font);
-  font-size: clamp(16px, 2.5vh, 20px);
+  font-size: clamp(13px, 4vw, 18px);
   font-weight: 700;
+  line-height: 1.2;
   position: relative;
   text-align: center;
 }
@@ -90,8 +135,9 @@
 .div8 {
   color: #000000;
   font-family: var(--main-font);
-  font-size: clamp(16px, 2.5vh, 20px);
+  font-size: clamp(13px, 4vw, 18px);
   font-weight: 700;
+  line-height: 1.2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -101,14 +147,14 @@
    БЛОК С КНОПКАМИ-ВКЛАДКАМИ
    ========================================================= */
 .div10 {
-  flex: 1; 
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 328px;
+  max-width: clamp(240px, 84vw, 312px);
+  min-width: 0;
   margin: 0 auto;
-  padding: 0 clamp(10px, 3vw, 14px) clamp(10px, 2vh, 20px) clamp(10px, 3vw, 14px);
-  gap: clamp(4px, 1vh, 10px); 
+  padding: 0;
+  gap: clamp(5px, 1.5vw, 9px);
 }
 
 /* Кнопки */
@@ -116,12 +162,15 @@
 .rectangle-10, .rectangle-11, .rectangle-12, .rectangle-13 {
   background: var(--primary-color);
   border-radius: 12px;
-  flex: 1; 
-  min-height: 30px; 
+  width: 100%;
+  height: clamp(36px, 10.5vw, 48px);
+  min-height: 36px;
+  padding: 0 clamp(10px, 3.5vw, 16px);
   display: flex;
   justify-content: center;
   align-items: center;
   text-decoration: none;
+  flex-shrink: 0;
   transition: transform 0.1s ease, opacity 0.2s ease;
   box-shadow: 0px 2px 8px rgba(120, 27, 27, 0.2);
 }
@@ -136,9 +185,12 @@
 .tab-text {
   color: #ffffff;
   font-family: var(--main-font);
-  font-size: clamp(13px, 2vh, 16px); 
+  font-size: clamp(12px, 3.8vw, 15px);
   font-weight: 700;
+  line-height: 1.2;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   pointer-events: none;
 }
 
@@ -148,4 +200,84 @@
   opacity: 0.5;
   cursor: not-allowed;
   filter: grayscale(30%);
+}
+
+/* Сжатие по высоте (например, iPhone 5 / 568px) */
+@media (max-height: 720px) {
+  .main-content {
+    padding-top: 8px;
+    padding-bottom: 18px;
+  }
+
+  .frame-15 {
+    width: clamp(68px, 15vh, 108px);
+    margin: 2px auto 6px auto;
+  }
+
+  .big-avatar-letter {
+    font-size: clamp(26px, 6.5vh, 44px);
+  }
+
+  .div5 {
+    margin-bottom: 4px;
+  }
+
+  .div6 {
+    margin-bottom: 10px;
+  }
+
+  .div10 {
+    gap: 5px;
+  }
+
+  .rectangle-6, .rectangle-7, .rectangle-8, .rectangle-9,
+  .rectangle-10, .rectangle-11, .rectangle-12, .rectangle-13 {
+    height: clamp(32px, 5.8vh, 42px);
+    min-height: 32px;
+    border-radius: 10px;
+  }
+}
+
+@media (max-height: 600px) {
+  .main-content {
+    padding-top: 6px;
+    padding-bottom: 14px;
+  }
+
+  .frame-15 {
+    width: clamp(60px, 13vh, 84px);
+    margin: 0 auto 4px auto;
+  }
+
+  .big-avatar-letter {
+    font-size: clamp(22px, 5.5vh, 34px);
+  }
+
+  .div5 {
+    font-size: 16px;
+    margin-bottom: 3px;
+  }
+
+  .div6 {
+    margin-bottom: 8px;
+  }
+
+  .div7 .div4, .div9 .div4, .logout-link .div4, .div8 {
+    font-size: 13px;
+  }
+
+  .div10 {
+    gap: 4px;
+  }
+
+  .rectangle-6, .rectangle-7, .rectangle-8, .rectangle-9,
+  .rectangle-10, .rectangle-11, .rectangle-12, .rectangle-13 {
+    height: clamp(30px, 5.2vh, 36px);
+    min-height: 30px;
+    border-radius: 9px;
+  }
+
+  .tab-text {
+    font-size: 12px;
+  }
 }
