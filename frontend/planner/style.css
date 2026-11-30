@@ -24,6 +24,7 @@ body.is-modal-open {
   align-items: center;
   padding-bottom: 36px;
   font-family: var(--main-font);
+  font-size: clamp(13px, 4vw, 15px);
 }
 
 .div * {
@@ -35,7 +36,7 @@ body.is-modal-open {
   flex: 1;
   width: 100%;
   max-width: 400px;
-  padding: 18px 24px 0;
+  padding: 18px clamp(12px, 5vw, 24px) 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -51,8 +52,9 @@ body.is-modal-open {
 
 .planner-title {
   color: #000000;
-  font-size: 20px;
+  font-size: clamp(16px, 5vw, 20px);
   font-weight: 700;
+  line-height: 1.25;
   text-align: center;
 }
 
@@ -64,7 +66,7 @@ body.is-modal-open {
   border: 1px solid rgba(120, 27, 27, 0.35);
   background: #f9f3f3;
   color: #781b1b;
-  font-size: 14px;
+  font-size: clamp(12px, 3.8vw, 14px);
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
@@ -195,14 +197,14 @@ body.is-modal-open {
 
 .day-title {
   color: #000000;
-  font-size: 15px;
+  font-size: clamp(13px, 4vw, 15px);
   font-weight: 700;
   line-height: 1.2;
 }
 
 .day-kbju {
   color: rgba(0, 0, 0, 0.65);
-  font-size: 11px;
+  font-size: clamp(10px, 3.1vw, 11px);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -215,14 +217,14 @@ body.is-modal-open {
 }
 
 .weekday-input {
-  width: 116px;
+  width: clamp(82px, 26vw, 116px);
   height: 26px;
   padding: 0 8px;
   border-radius: 6px;
   background: #ffffff;
   border: 1px solid rgba(120, 27, 27, 0.28);
   color: #000000;
-  font-size: 12px;
+  font-size: clamp(11px, 3.3vw, 12px);
   font-weight: 600;
 }
 
@@ -312,7 +314,7 @@ body.is-modal-open {
 
 .meal-title {
   color: #000000;
-  font-size: 14px;
+  font-size: clamp(12px, 3.8vw, 14px);
   font-weight: 700;
   line-height: 1.25;
   min-width: 0;
@@ -323,7 +325,7 @@ body.is-modal-open {
 
 .meal-kbju {
   color: rgba(0, 0, 0, 0.65);
-  font-size: 11px;
+  font-size: clamp(10px, 3.1vw, 11px);
   font-weight: 600;
   line-height: 1.2;
   min-width: 0;
@@ -358,7 +360,7 @@ body.is-modal-open {
   border: none;
   background: transparent;
   color: #000000;
-  font-size: 12px;
+  font-size: clamp(11px, 3.3vw, 12px);
   font-weight: 600;
   text-align: right;
   appearance: textfield;
@@ -377,7 +379,7 @@ body.is-modal-open {
 
 .meal-weight-unit {
   color: rgba(0, 0, 0, 0.55);
-  font-size: 11px;
+  font-size: clamp(10px, 3.1vw, 11px);
   font-weight: 600;
   line-height: 1;
 }
@@ -429,8 +431,9 @@ body.is-modal-open {
   max-width: 100%;
   height: 55px;
   color: #ffffff;
-  font-size: 16px;
+  font-size: clamp(14px, 4.3vw, 16px);
   font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -483,8 +486,9 @@ body.is-modal-open {
 
 .lifestyle-modal-title {
   color: #000000;
-  font-size: 16px;
+  font-size: clamp(14px, 4.3vw, 16px);
   font-weight: 700;
+  line-height: 1.25;
 }
 
 .lifestyle-close-btn {
@@ -558,7 +562,7 @@ body.is-modal-open {
 
 .lifestyle-text {
   color: #000000;
-  font-size: 13px;
+  font-size: clamp(12px, 3.6vw, 13px);
   font-weight: 500;
   line-height: 1.3;
   display: flex;
@@ -567,12 +571,12 @@ body.is-modal-open {
 }
 
 .lifestyle-name {
-  font-size: 14px;
+  font-size: clamp(12px, 3.8vw, 14px);
   font-weight: 700;
 }
 
 .lifestyle-hint {
-  font-size: 12px;
+  font-size: clamp(11px, 3.3vw, 12px);
   font-weight: 500;
   color: rgba(0, 0, 0, 0.65);
 }
@@ -584,7 +588,7 @@ body.is-modal-open {
 
 .lifestyle-missing {
   color: #000000;
-  font-size: 13px;
+  font-size: clamp(12px, 3.6vw, 13px);
   font-weight: 500;
   line-height: 1.4;
   text-align: center;
@@ -593,7 +597,7 @@ body.is-modal-open {
 .lifestyle-missing a,
 .lifestyle-profile-link {
   color: #781b1b;
-  font-size: 13px;
+  font-size: clamp(12px, 3.6vw, 13px);
   font-weight: 700;
   text-align: center;
   text-decoration: underline;
@@ -672,7 +676,7 @@ body.is-modal-open {
 
 .goal-label {
   color: #000000;
-  font-size: 13px;
+  font-size: clamp(12px, 3.6vw, 13px);
   font-weight: 700;
 }
 
@@ -689,7 +693,7 @@ body.is-modal-open {
   flex: 1;
   min-height: 32px;
   padding: 6px 4px;
-  font-size: 11px;
+  font-size: clamp(10px, 3.1vw, 11px);
   font-weight: 600;
   line-height: 1.2;
   color: #781b1b;
@@ -743,7 +747,7 @@ body.is-modal-open {
   background: #ffffff;
   border: 1px solid #781b1b;
   color: #000000;
-  font-size: 15px;
+  font-size: clamp(13px, 4vw, 15px);
   font-weight: 700;
 }
 
@@ -798,7 +802,7 @@ body.is-modal-open {
   border: 1px solid rgba(120, 27, 27, 0.14);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
   color: #000000;
-  font-size: 13px;
+  font-size: clamp(12px, 3.6vw, 13px);
   font-weight: 600;
 }
 
@@ -822,7 +826,7 @@ body.is-modal-open {
 .recipe-search-status {
   margin-top: 6px;
   color: rgba(0, 0, 0, 0.7);
-  font-size: 12px;
+  font-size: clamp(11px, 3.3vw, 12px);
   font-weight: 500;
   line-height: 1.35;
 }
@@ -854,7 +858,7 @@ body.is-modal-open {
   padding: 8px 10px;
   border-radius: 6px;
   color: #000000;
-  font-size: 13px;
+  font-size: clamp(12px, 3.6vw, 13px);
   font-weight: 600;
   line-height: 1.3;
   cursor: pointer;
@@ -961,7 +965,7 @@ body.is-modal-open {
   background: #ffffff !important;
   border-radius: 8px;
   color: #781b1b;
-  font-size: 14px;
+  font-size: clamp(12px, 3.8vw, 14px);
   font-weight: 600;
   text-align: center;
 }
