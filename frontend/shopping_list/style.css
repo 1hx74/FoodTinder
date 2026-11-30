@@ -18,6 +18,7 @@ html, body {
   align-items: center;
   padding-bottom: 36px;
   font-family: var(--main-font);
+  font-size: clamp(13px, 4vw, 15px);
 }
 
 .div * {
@@ -28,7 +29,7 @@ html, body {
   flex: 1;
   width: 100%;
   max-width: 400px;
-  padding: 18px 24px 0;
+  padding: 18px clamp(12px, 5vw, 24px) 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -44,15 +45,17 @@ html, body {
 
 .shopping-title {
   color: #000000;
-  font-size: 20px;
+  font-size: clamp(16px, 5vw, 20px);
   font-weight: 700;
+  line-height: 1.25;
   text-align: center;
 }
 
 .back-to-planner-link {
   color: #781b1b;
-  font-size: 13px;
+  font-size: clamp(12px, 3.6vw, 13px);
   font-weight: 700;
+  line-height: 1.25;
   text-decoration: underline;
 }
 
@@ -78,7 +81,7 @@ html, body {
 .shopping-status,
 .shopping-empty {
   color: rgba(0, 0, 0, 0.7);
-  font-size: 14px;
+  font-size: clamp(12px, 3.8vw, 14px);
   font-weight: 500;
   text-align: center;
   padding: 12px 4px;
@@ -140,7 +143,7 @@ html, body {
   flex: 1;
   min-width: 0;
   color: #000000;
-  font-size: 14px;
+  font-size: clamp(12px, 3.8vw, 14px);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -148,8 +151,9 @@ html, body {
 .shopping-item-amount {
   flex-shrink: 0;
   color: rgba(0, 0, 0, 0.7);
-  font-size: 13px;
+  font-size: clamp(11px, 3.5vw, 13px);
   font-weight: 500;
+  line-height: 1.3;
   white-space: nowrap;
 }
 
@@ -168,8 +172,9 @@ html, body {
   max-width: 100%;
   height: 55px;
   color: #ffffff;
-  font-size: 16px;
+  font-size: clamp(14px, 4.3vw, 16px);
   font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -188,7 +193,7 @@ html, body {
 .shopping-action-btn {
   width: 100%;
   height: 44px;
-  font-size: 15px;
+  font-size: clamp(13px, 4vw, 15px);
 }
 .shopping-card.is-empty {
   background: transparent;
