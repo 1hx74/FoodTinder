@@ -21,8 +21,9 @@
   color: #000000;
   text-align: left;
   font-family: var(--main-font);
-  font-size: 16px;
+  font-size: clamp(14px, 4.2vw, 16px);
   font-weight: 700;
+  line-height: 1.25;
   width: 100%;
   max-width: 351px;
   margin-top: 24px;
@@ -61,11 +62,16 @@
   color: #000000;
   text-align: left;
   font-family: var(--main-font);
-  font-size: 16px;
+  font-size: clamp(13px, 4vw, 16px);
   font-weight: 700;
+  line-height: 1.25;
   position: relative;
   z-index: 2;
   margin-left: 11px;
+  padding-right: 68px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 4. АНИМИРОВАННЫЙ ТУМБЛЕР (TOGGLE PLACEMENT) */
@@ -136,8 +142,9 @@
   color: #ffffff;
   text-align: center;
   font-family: var(--main-font);
-  font-size: 20px;
+  font-size: clamp(15px, 4.5vw, 18px);
   font-weight: 700;
+  line-height: 1.2;
 }
 
 @media (max-height: 650px) {
