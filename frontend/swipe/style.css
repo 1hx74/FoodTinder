@@ -33,7 +33,7 @@ body {
   align-items: center;
   width: 100%;
   min-height: auto !important;
-  padding: 24px 24px 56px 24px;
+  padding: 24px clamp(10px, 6vw, 24px) 56px clamp(10px, 6vw, 24px);
   overflow: visible !important;
   box-sizing: border-box;
 }
@@ -83,19 +83,25 @@ body {
 .frame-18 {
   width: 100%;
   max-width: 306px;
-  height: 84px;
+  height: clamp(64px, 18vw, 84px);
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px;
+  gap: clamp(4px, 2.5vw, 12px);
+  padding: 0 clamp(4px, 3vw, 12px);
   margin-top: 12px;
   flex-shrink: 0;
 }
 
 .reaction-btn {
-  width: 74px;
-  height: 68px;
+  width: clamp(56px, 16vw, 74px);
+  height: clamp(52px, 15vw, 68px);
+  padding: 0;
+  flex: 1 1 0;
+  max-width: 74px;
+  max-height: 68px;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -111,9 +117,14 @@ body {
   transform: scale(0.94);
 }
 
-.div8, .div9 {
-  width: 74px;
-  height: 68px;
+.div8,
+.div9,
+.fav-icon {
+  width: 100%;
+  height: 100%;
+  max-width: 74px;
+  max-height: 68px;
+  object-fit: contain;
 }
 
 /* ЗАГЛУШКА "РЕЦЕПТЫ ЗАКОНЧИЛИСЬ" */
@@ -141,9 +152,35 @@ body {
 }
 
 @media (max-height: 720px) {
-  .div5 { height: 46px; }
-  .frame-18 { height: 70px; margin-top: 8px; }
-  .div8, .div9, .reaction-btn { width: 60px; height: 56px; }
+  .main-content {
+    padding: 14px clamp(10px, 6vw, 24px) 24px clamp(10px, 6vw, 24px);
+  }
+  .div5 { height: 44px; }
+  .frame-18 { height: clamp(54px, 15vw, 68px); margin-top: 8px; }
+  .reaction-btn,
+  .div8,
+  .div9,
+  .fav-icon {
+    max-width: 58px;
+    max-height: 54px;
+  }
+}
+
+@media (max-height: 600px) {
+  .main-content {
+    padding: 8px clamp(10px, 6vw, 24px) 16px clamp(10px, 6vw, 24px);
+  }
+  .div5 { height: 40px; }
+  .frame-18 { height: 50px; margin-top: 6px; }
+  .reaction-btn,
+  .div8,
+  .div9,
+  .fav-icon {
+    width: clamp(46px, 14vw, 54px);
+    height: clamp(42px, 13vw, 50px);
+    max-width: 54px;
+    max-height: 50px;
+  }
 }
 
 /* Разрешаем странице скроллиться в развернутом виде */
