@@ -122,7 +122,17 @@ def least_recent_recipe_id(
 def recommend_recipe_id(
     candidates: Sequence[RecipeItem],
     user: UserState,
+    excluded_recipe_ids: Sequence[int] = (),
 ) -> int | None:
-    """Следующий рецепт её алгоритмом. None — подходящих не осталось."""
-    picked = _engine.next_recipe(list(candidates), user)
+    """Следующий рецепт её алгоритмом. None — подходящих не осталось.
+
+    excluded_recipe_ids — уже показанные гостю: пока среди кандидатов есть
+    не показанные, возвращаем только из них; если остались только показанные —
+    берём самый давно показанный (цикл), а не ошибку и не пустой ответ.
+    """
+    excluded_set = set(excluded_recipe_ids)
+    pool = [item for item in candidates if item.recipe_id not in excluded_set] if excluded_set else list(candidates)
+    if not pool:
+        pool = list(candidates)
+    picked = _engine.next_recipe(pool, user)
     return None if picked is None else picked.recipe_id
