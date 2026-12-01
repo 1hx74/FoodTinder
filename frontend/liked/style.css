@@ -1,0 +1,162 @@
+@import url('/common/base.css');
+@import url('/common/recipe-card.css');
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: auto !important;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto !important;
+  background-color: #f5f5f5;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: auto !important;
+  min-height: 100vh;
+  background-color: #f5f5f5;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start !important;
+  overflow: visible !important;
+}
+
+.div {
+  background: #ffffff;
+  width: 100%;
+  min-width: 280px;
+  max-width: 520px;
+  height: auto !important;
+  min-height: 100vh;
+  max-height: none !important;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: visible !important;
+  box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.main-content {
+  flex: none !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: auto !important;
+  padding: 20px clamp(10px, 6vw, 24px) 56px clamp(10px, 6vw, 24px);
+  overflow: visible !important;
+  box-sizing: border-box;
+}
+
+.page-title {
+  font-family: var(--main-font);
+  font-size: clamp(16px, 5vw, 20px);
+  font-weight: 700;
+  color: #000000;
+  text-align: center;
+  margin: 0 0 20px 0;
+}
+
+/* СПИСОК КАРТОЧЕК */
+.recipes-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+}
+
+/* Позиционирование карточки в списке и крестик удаления */
+.recipes-list .frame-16 {
+  position: relative;
+}
+
+.remove-favorite-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(240, 240, 240, 0.95);
+  border: 1px solid #d0d0d0;
+  color: #666666;
+  font-size: 16px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.remove-favorite-btn:hover {
+  background: #e2e2e2;
+  color: #111111;
+  transform: scale(1.08);
+}
+
+.remove-favorite-btn:active {
+  transform: scale(0.94);
+}
+
+.remove-favorite-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* Служебные элементы */
+.loading-sentinel {
+  margin-top: 20px;
+  font-family: var(--main-font);
+  font-size: 14px;
+  color: #666666;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  max-width: 320px;
+  margin-top: 40px;
+  gap: 12px;
+  font-family: var(--main-font);
+}
+
+.empty-title {
+  font-size: clamp(17px, 5vw, 20px);
+  font-weight: 700;
+  color: #000000;
+}
+
+.empty-subtitle {
+  font-size: clamp(12px, 3.8vw, 14px);
+  color: #555555;
+}
+
+@media (max-height: 720px) {
+  .main-content {
+    padding: 14px clamp(10px, 6vw, 24px) 32px clamp(10px, 6vw, 24px);
+  }
+  .page-title {
+    margin-bottom: 14px;
+  }
+}
+
+@media (max-height: 600px) {
+  .main-content {
+    padding: 10px clamp(10px, 6vw, 24px) 24px clamp(10px, 6vw, 24px);
+  }
+  .page-title {
+    margin-bottom: 10px;
+  }
+}

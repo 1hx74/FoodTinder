@@ -12,7 +12,7 @@
 
 2. ЕДИНАЯ ТОЧКА РАЗДАЧИ ФРОНТЕНДА (ХОСТИНГ СТАТИКИ):
    Вместо запуска HTML-страниц напрямую через локальный дисковый протокол браузера (file:///),
-   этот сервер сам раздает все папки приложения ('glavnaya', 'registration', 'vxod').
+   этот сервер сам раздает все папки приложения ('swipe', 'registration', 'login').
    Такой подход полностью устраняет ошибки безопасности браузера, связанные с кросс-доменными
    запросами (CORS), создавая полноценную рабочую среду, идентичную реальному продакшену.
 """
@@ -225,7 +225,7 @@ def swipe_page():
 
 @app.get("/")
 def main_page():
-    return RedirectResponse(url="/glavnaya/")
+    return RedirectResponse(url="/swipe/")
 
 
 @app.get("/registration")
@@ -279,22 +279,38 @@ def login_user(user: LoginRequest, response: Response):
     """
     logger.info("========================================")
     logger.info(f"===> [ВХОД] Получены данные: {user.username}")
-    logger.info("========================================")
     
     # Умная обработка: если есть @, значит это Email. Берем часть до @ как логин.
     if "@" in user.username:
         display_username = user.username.split("@")[0]
     else:
-        display_username = user.username # Это обычный логин
+        display_username = user.username 
         
+    # ПРОВЕРКА: Есть ли такой пользователь в нашей мок-базе?
+    if display_username not in app.state.profiles:
+        logger.info(f"===> [ВХОД] Ошибка: Пользователь {display_username} не найден.")
+        response.status_code = status.HTTP_401_UNAUTHORIZED
+        return {
+            "code": 401, 
+            "state": "Unauthorized",
+            "message": "Пользователь с таким логином не найден"
+        }
+
+    logger.info(f"===> [ВХОД] Успех для пользователя {display_username}")
     response.status_code = status.HTTP_200_OK
     return {
-        "user_id": 123,
-        "username": display_username, # Возвращаем чистое имя (например, "test" из "test@mail.ru")
+        "user_id": app.state.profiles[display_username]["user_id"],
+        "username": display_username,
         "access_token": f"jwt.token.for.{display_username}.success",
         "code": 200,
         "state": "OK"
     }
+
+@app.post("/api/auth/logout")
+def logout(response: Response):
+    logger.info("===> [БЭКЕНД] Пользователь вышел из системы")
+    response.status_code = status.HTTP_200_OK
+    return {"code": 200, "state": "OK"}
 
 
 # --- 8. ЭНДПОИНТЫ ДВУХФАКТОРНОГО ПОДТВЕРЖДЕНИЯ И ВОССТАНОВЛЕНИЯ ---
@@ -474,22 +490,60 @@ def change_password(data: NewPasswordRequest, response: Response):
 
 @app.get("/api/db/achievements")
 def get_achievements(response: Response):
-    """
-    Возвращает список достижений для пользователя.
-    """
     logger.info("===> [БЭКЕНД] Запрос на получение достижений")
     
-    # Мокаем ответ: для теста считаем, что выполнены только Регистрация (1) и Первый лайк (2)
     response.status_code = status.HTTP_200_OK
     return {
         "achievements": [
-            {"id": 1, "is_unlocked": True},
-            {"id": 2, "is_unlocked": True},
-            {"id": 3, "is_unlocked": False},
-            {"id": 4, "is_unlocked": False},
-            {"id": 5, "is_unlocked": False},
-            {"id": 6, "is_unlocked": False},
-            {"id": 7, "is_unlocked": False}
+            {
+                "id": 1, 
+                "title": "РЕГИСТРАЦИЯ", 
+                "description": "Успешно зарегистрироваться на сайте", 
+                "icon_url": "https://placehold.co/100x100?text=Reg", 
+                "is_unlocked": True
+            },
+            {
+                "id": 2, 
+                "title": "ПЕРВЫЙ ЛАЙК", 
+                "description": "Поставить лайк первому рецепту", 
+                "icon_url": "https://placehold.co/100x100?text=Like", 
+                "is_unlocked": False
+            },
+            {
+                "id": 3, 
+                "title": "ПЕРВЫЙ ДИЗЛАЙК", 
+                "description": "Поставить дизлайк первому рецепту", 
+                "icon_url": "https://placehold.co/100x100?text=Dislike", 
+                "is_unlocked": False
+            },
+            {
+                "id": 4, 
+                "title": "ПЕРВОЕ ИЗБРАННОЕ", 
+                "description": "Добавить первый рецепт в избранное", 
+                "icon_url": "https://placehold.co/100x100?text=Fav", 
+                "is_unlocked": False
+            },
+            {
+                "id": 5, 
+                "title": "100 ЛАЙКОВ", 
+                "description": "Поставить лайк 100 рецептам", 
+                "icon_url": "https://placehold.co/100x100?text=100Like", 
+                "is_unlocked": False
+            },
+            {
+                "id": 6, 
+                "title": "100 ДИЗЛАЙКОВ", 
+                "description": "Поставить дизлайк 100 рецептам", 
+                "icon_url": "https://placehold.co/100x100?text=100Dis", 
+                "is_unlocked": False
+            },
+            {
+                "id": 7, 
+                "title": "100 В ИЗБРАННОМ", 
+                "description": "Добавить 100 рецептов в избранное", 
+                "icon_url": "https://placehold.co/100x100?text=100Fav", 
+                "is_unlocked": False
+            }
         ],
         "code": 200,
         "state": "OK"

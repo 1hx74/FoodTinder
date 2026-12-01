@@ -1,7 +1,7 @@
 /**
 - ДЛЯ ЧЕГО: Оживляет тумблеры, подгружает сохраненные фильтры при старте страницы
-- и отправляет актуальные списки настроек обратно на бэк по контракту PATCH /api/db/me/preferences
-- (или сохраняет в кеш, если пользователь не авторизован).
+- (сначала из кеша, если пусто — с сервера по GET /api/db/me/preferences и складывает в кеш)
+- и при сохранении отправляет актуальные настройки на бэк, делает обратный GET и кладет в кеш.
  */
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -42,24 +42,24 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     });
 
-    // 2. ДИНАМИЧЕСКАЯ ПОДГРУЗКА: Запрашиваем фильтры с сервера или читаем кеш гостя
+    // 2. ДИНАМИЧЕСКАЯ ПОДГРУЗКА: Сначала читаем кеш, при отсутствии — запрашиваем GET и кешируем
     try {
         if (!isAuth && typeof window.AuthAPI.getCachedEquipment === "function") {
             const guestData = await window.AuthAPI.getCachedEquipment();
             applyPreferencesToToggles(guestData);
             console.log("[filter.js] Загружены гостевые настройки из кеша:", guestData);
+        } else if (typeof window.AuthAPI.getCachedEquipment === "function") {
+            const loadedData = await window.AuthAPI.getCachedEquipment();
+            console.log("[filter.js] Настройки готовы (из кеша или после GET /api/db/me/preferences):", loadedData);
+            applyPreferencesToToggles(loadedData);
         } else {
-            console.log("[filter.js] Запрашиваем сохраненные настройки у сервера...");
             const savedData = await window.AuthAPI.getPreferences();
-            console.log("[filter.js] Данные успешно получены с бэка:", savedData);
             applyPreferencesToToggles(savedData);
-            console.log("[filter.js] Все сохраненные тумблеры успешно активированы на экране!");
         }
     } catch (loadError) {
         console.warn("[filter.js] Не удалось загрузить настройки (возможно, это первый вход гостя):", loadError.message);
     }
 
-    // 3. Сбор всех активных значений и отправка на бэкенд / сохранение в кеш по клику на "Сохранить"
     const saveBtn = document.querySelector(".frame-40");
     if (saveBtn) {
         saveBtn.addEventListener("click", async () => {
@@ -77,22 +77,46 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const id = toggle.getAttribute("data-id");
                 if (!id) return;
 
-                if (type === "allergy" && !payload.allergies.includes(id)) payload.allergies.push(id);
-                else if (type === "diet" && !payload.diets.includes(id)) payload.diets.push(id);
-                else if (type === "religion" && !payload.religions.includes(id)) payload.religions.push(id);
-                else if (type === "equipment" && !payload.kitchen_equipment.includes(id)) payload.kitchen_equipment.push(id);
+                if (type === "allergy" && !payload.allergies.includes(id)) {
+                    payload.allergies.push(id);
+                } else if (type === "diet" && !payload.diets.includes(id)) {
+                    payload.diets.push(id);
+                } else if (type === "religion" && !payload.religions.includes(id)) {
+                    payload.religions.push(id);
+                } else if (type === "equipment" && !payload.kitchen_equipment.includes(id)) {
+                    payload.kitchen_equipment.push(id);
+                }
             });
 
-            console.log("===> [filter.js] Отправляем актуальные настройки (PATCH /api/db/me/preferences):", payload);
+            console.log(
+                "===> [filter.js] Сохраняем настройки (PATCH -> GET -> кеш):",
+                payload
+            );
 
             try {
                 const response = await window.AuthAPI.updatePreferences(payload);
-                if (response.code === 200 || response.state === "OK" || String(response.state || "").startsWith("OK")) {
+
+                if (
+                    response &&
+                    (
+                        response.code === 200 ||
+                        response.state === "OK" ||
+                        String(response.state || "").startsWith("OK")
+                    )
+                ) {
+                    if (response.preferences) {
+                        applyPreferencesToToggles(response.preferences);
+                    }
                     alert("✨ Изменения успешно сохранены! Профиль обновлен. ✨");
+                    window.location.href = "/account/";
+                } else {
+                    alert("Не удалось подтвердить сохранение настроек. Попробуйте ещё раз.");
                 }
+
             } catch (error) {
                 alert(`Ошибка сохранения: ${error.message}`);
             }
         });
     }
+
 });
