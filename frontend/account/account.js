@@ -9,7 +9,7 @@
   const profileName = document.getElementById("profile-name");
   const authLinksBlock = document.getElementById("auth-links");
   const authContainer = document.getElementById("auth-container");
-  
+
   // Аватарки
   const smallAvatarImg = document.querySelector(".frame-5 .ellipse-2");
   const bigAvatarImg = document.getElementById("big-avatar");
@@ -17,14 +17,16 @@
   const bigAvatarLetter = document.getElementById("big-avatar-letter");
 
   const tabLinks = document.querySelectorAll(".tab-link");
-  
+
   // Первые 3 кнопки доступны гостю
   const guestAllowedTabs = Array.from(tabLinks).slice(0, 3);
   // Последние 5 кнопок заблокированы
   const guestLockedTabs = Array.from(tabLinks).slice(3);
 
   function isAuthenticated() {
-    return !!localStorage.getItem("accessToken");
+    return window.AuthAPI && typeof window.AuthAPI.isAuthenticated === "function"
+      ? window.AuthAPI.isAuthenticated()
+      : !!localStorage.getItem("accessToken");
   }
 
   function getUsername() {
@@ -40,32 +42,107 @@
     }
   }
 
+  function applyAvatars(avatarUrl, letterText) {
+    const resolvedLetter = letterText || "Г";
+
+    if (smallAvatarLetter) {
+      smallAvatarLetter.textContent = resolvedLetter;
+    }
+    if (bigAvatarLetter) {
+      bigAvatarLetter.textContent = resolvedLetter;
+    }
+
+    const showDefault = () => {
+      if (smallAvatarImg) {
+        smallAvatarImg.style.display = "";
+        smallAvatarImg.src = DEFAULT_AVATAR;
+      }
+      if (bigAvatarImg) {
+        bigAvatarImg.style.display = "";
+        bigAvatarImg.src = DEFAULT_AVATAR;
+      }
+      if (smallAvatarLetter) {
+        smallAvatarLetter.style.display = "";
+        smallAvatarLetter.style.visibility = "";
+      }
+      if (bigAvatarLetter) {
+        bigAvatarLetter.style.display = "";
+        bigAvatarLetter.style.visibility = "";
+      }
+    };
+
+    if (!avatarUrl) {
+      showDefault();
+      if (window.AuthAPI && typeof window.AuthAPI.setHeaderAvatar === "function") {
+        window.AuthAPI.setHeaderAvatar(null);
+      }
+      return;
+    }
+
+    if (bigAvatarImg) {
+      bigAvatarImg.onload = () => {
+        bigAvatarImg.style.display = "block";
+        if (bigAvatarLetter) {
+          bigAvatarLetter.style.display = "none";
+          bigAvatarLetter.style.visibility = "hidden";
+        }
+      };
+      bigAvatarImg.onerror = () => {
+        showDefault();
+      };
+      bigAvatarImg.src = avatarUrl;
+    }
+
+    if (smallAvatarImg) {
+      smallAvatarImg.onload = () => {
+        smallAvatarImg.style.display = "block";
+        if (smallAvatarLetter) {
+          smallAvatarLetter.style.display = "none";
+          smallAvatarLetter.style.visibility = "hidden";
+        }
+      };
+      smallAvatarImg.onerror = () => {
+        showDefault();
+      };
+      smallAvatarImg.src = avatarUrl;
+    }
+
+    if (window.AuthAPI && typeof window.AuthAPI.setHeaderAvatar === "function") {
+      window.AuthAPI.setHeaderAvatar(avatarUrl);
+    }
+  }
+
   // =========================================================
-  // ЗАПРОС ПРОФИЛЯ ДЛЯ ЗАГРУЗКИ АВАТАРОК
+  // ЗАГРУЗКА АВАТАРКИ (ИЗ КЕША ИЛИ GET /api/db/me/avatar)
   // =========================================================
-  async function loadProfileData() {
-    if (!isAuthenticated()) return;
+  async function loadProfileAvatar(letterText) {
+    if (!isAuthenticated()) {
+      applyAvatars(null, "Г");
+      return;
+    }
+
+    applyAvatars(null, letterText);
 
     try {
-      const profileData = await AuthAPI.getProfile();
-      console.log("[katalog] Данные профиля загружены:", profileData);
+      let avatarUrl = null;
+      if (window.AuthAPI && typeof window.AuthAPI.getMyAvatarUrl === "function") {
+        avatarUrl = await window.AuthAPI.getMyAvatarUrl();
+      } else if (window.AuthAPI && typeof window.AuthAPI.getProfile === "function") {
+        const profileData = await window.AuthAPI.getProfile();
+        avatarUrl = profileData?.avatar_url || null;
+      }
 
-      if (profileData && profileData.avatar_url) {
-        // Если есть реальная картинка — ставим её в обе аватарки и скрываем буквы
-        if (smallAvatarImg) smallAvatarImg.src = profileData.avatar_url;
-        if (bigAvatarImg) bigAvatarImg.src = profileData.avatar_url;
-        if (smallAvatarLetter) smallAvatarLetter.style.display = "none";
-        if (bigAvatarLetter) bigAvatarLetter.style.display = "none";
+      if (avatarUrl) {
+        applyAvatars(avatarUrl, letterText);
       } else {
-        // Если нет — ставим заглушку
-        if (smallAvatarImg) smallAvatarImg.src = DEFAULT_AVATAR;
-        if (bigAvatarImg) bigAvatarImg.src = DEFAULT_AVATAR;
-        if (smallAvatarLetter) smallAvatarLetter.style.display = "";
-        if (bigAvatarLetter) bigAvatarLetter.style.display = "";
+        applyAvatars(null, letterText);
       }
     } catch (error) {
-      console.error("[katalog] Не удалось загрузить профиль:", error);
-      if (error.status === 401) logoutUser();
+      console.error("[account] Не удалось загрузить аватарку:", error);
+      applyAvatars(null, letterText);
+      if (error && error.status === 401) {
+        logoutUser();
+      }
     }
   }
 
@@ -75,7 +152,7 @@
 
   function renderGuestState() {
     if (profileName) profileName.textContent = "Гость";
-    
+
     if (authContainer) {
       authContainer.innerHTML = `
         <a href="${REDIRECT_LOGIN}" class="div4">Вход</a>
@@ -97,24 +174,15 @@
       `;
     }
 
-    // Для гостя — картинка-заглушка и буквы "Г"
-    if (smallAvatarImg) smallAvatarImg.src = DEFAULT_AVATAR;
-    if (bigAvatarImg) bigAvatarImg.src = DEFAULT_AVATAR;
-    if (smallAvatarLetter) {
-      smallAvatarLetter.textContent = "Г";
-      smallAvatarLetter.style.display = "";
-    }
-    if (bigAvatarLetter) {
-      bigAvatarLetter.textContent = "Г";
-      bigAvatarLetter.style.display = "";
-    }
+    applyAvatars(null, "Г");
 
-    guestAllowedTabs.forEach(link => setTabEnabled(link, true));
-    guestLockedTabs.forEach(link => setTabEnabled(link, false));
+    guestAllowedTabs.forEach((link) => setTabEnabled(link, true));
+    guestLockedTabs.forEach((link) => setTabEnabled(link, false));
   }
 
   function renderAuthorizedState() {
     const username = getUsername();
+    const letter = username.charAt(0).toUpperCase() || "П";
 
     if (profileName) profileName.textContent = username;
 
@@ -129,45 +197,29 @@
           <div class="div4">Выйти</div>
         </a>
       `;
-      
+
       document.getElementById("logout-btn").addEventListener("click", (e) => {
         e.preventDefault();
         logoutUser();
       });
     }
 
-    // По умолчанию ставим заглушки и первую букву имени
-    if (smallAvatarImg) smallAvatarImg.src = DEFAULT_AVATAR;
-    if (bigAvatarImg) bigAvatarImg.src = DEFAULT_AVATAR;
-    if (smallAvatarLetter) {
-      smallAvatarLetter.textContent = username.charAt(0).toUpperCase();
-      smallAvatarLetter.style.display = "";
-    }
-    if (bigAvatarLetter) {
-      bigAvatarLetter.textContent = username.charAt(0).toUpperCase();
-      bigAvatarLetter.style.display = "";
-    }
+    Array.from(tabLinks).forEach((link) => setTabEnabled(link, true));
 
-    Array.from(tabLinks).forEach(link => setTabEnabled(link, true));
-
-    // Запрашиваем аватарку (если она есть — подставится в оба круга)
-    loadProfileData();
+    loadProfileAvatar(letter);
   }
 
   // =========================================================
   // ВЫХОД ИЗ АККАУНТА
   // =========================================================
   async function logoutUser() {
-    // Вызываем метод выхода из api.js (он почистит и сервер, и localStorage)
     if (window.AuthAPI && typeof window.AuthAPI.logout === "function") {
       await AuthAPI.logout();
     } else {
-      // Страховка, если метод logout не добавлен в api.js
       localStorage.clear();
     }
-    
-    // Перекидываем на главную
-    window.location.href = "/swipe/"; 
+
+    window.location.href = "/swipe/";
   }
 
   function init() {
