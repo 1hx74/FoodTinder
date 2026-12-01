@@ -1,7 +1,7 @@
 /**
 - ДЛЯ ЧЕГО: Оживляет тумблеры, подгружает сохраненные фильтры при старте страницы
-- и отправляет актуальные списки настроек обратно на бэк по контракту PATCH /api/db/me/preferences
-- (или сохраняет в кеш, если пользователь не авторизован).
+- (сначала из кеша, если пусто — с сервера по GET /api/db/me/preferences и складывает в кеш)
+- и при сохранении отправляет актуальные настройки на бэк, делает обратный GET и кладет в кеш.
  */
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -42,18 +42,19 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     });
 
-    // 2. ДИНАМИЧЕСКАЯ ПОДГРУЗКА: Запрашиваем фильтры с сервера или читаем кеш гостя
+    // 2. ДИНАМИЧЕСКАЯ ПОДГРУЗКА: Сначала читаем кеш, при отсутствии — запрашиваем GET и кешируем
     try {
         if (!isAuth && typeof window.AuthAPI.getCachedEquipment === "function") {
             const guestData = await window.AuthAPI.getCachedEquipment();
             applyPreferencesToToggles(guestData);
             console.log("[filter.js] Загружены гостевые настройки из кеша:", guestData);
+        } else if (typeof window.AuthAPI.getCachedEquipment === "function") {
+            const loadedData = await window.AuthAPI.getCachedEquipment();
+            console.log("[filter.js] Настройки готовы (из кеша или после GET /api/db/me/preferences):", loadedData);
+            applyPreferencesToToggles(loadedData);
         } else {
-            console.log("[filter.js] Запрашиваем сохраненные настройки у сервера...");
             const savedData = await window.AuthAPI.getPreferences();
-            console.log("[filter.js] Данные успешно получены с бэка:", savedData);
             applyPreferencesToToggles(savedData);
-            console.log("[filter.js] Все сохраненные тумблеры успешно активированы на экране!");
         }
     } catch (loadError) {
         console.warn("[filter.js] Не удалось загрузить настройки (возможно, это первый вход гостя):", loadError.message);
@@ -88,7 +89,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             });
 
             console.log(
-                "===> [filter.js] Отправляем актуальные настройки (PATCH /api/db/me/preferences):",
+                "===> [filter.js] Сохраняем настройки (PATCH -> GET -> кеш):",
                 payload
             );
 
@@ -103,6 +104,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                         String(response.state || "").startsWith("OK")
                     )
                 ) {
+                    if (response.preferences) {
+                        applyPreferencesToToggles(response.preferences);
+                    }
                     alert("✨ Изменения успешно сохранены! Профиль обновлен. ✨");
                     window.location.href = "/account/";
                 } else {

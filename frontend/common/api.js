@@ -6,6 +6,7 @@
 // API на том же хосте: запросы идут на /api/...
 const API_BASE = "";
 const AVATAR_CACHE_KEY = "global_cache_avatar";
+const EQUIPMENT_CACHE_KEY = "global_cache_equipment";
 const AVATAR_MAX_DIMENSION = 512;
 const AVATAR_JPEG_QUALITY = 0.82;
 
@@ -30,7 +31,7 @@ function clearAllSessionCache() {
     localStorage.removeItem("email");
     localStorage.removeItem("global_cache_profile");
     localStorage.removeItem("global_cache_avatar");
-    localStorage.removeItem("global_cache_equipment");
+    localStorage.removeItem(EQUIPMENT_CACHE_KEY);
     localStorage.removeItem("guest_cache_liked_ids");
     localStorage.removeItem("guest_cache_disliked_ids");
     localStorage.removeItem("auth_cache_reaction_like");
@@ -38,6 +39,41 @@ function clearAllSessionCache() {
     localStorage.removeItem("auth_cache_reaction_favorite");
     sessionStorage.removeItem("recipeQueue");
     sessionStorage.removeItem("selectedRecipe");
+}
+
+function normalizePreferences(preferencesData) {
+    return {
+        allergies: Array.isArray(preferencesData?.allergies) ? preferencesData.allergies : [],
+        diets: Array.isArray(preferencesData?.diets) ? preferencesData.diets : [],
+        religions: Array.isArray(preferencesData?.religions) ? preferencesData.religions : [],
+        kitchen_equipment: Array.isArray(preferencesData?.kitchen_equipment) ? preferencesData.kitchen_equipment : []
+    };
+}
+
+function readCachedEquipment() {
+    try {
+        const cached = localStorage.getItem(EQUIPMENT_CACHE_KEY);
+        if (cached) {
+            return normalizePreferences(JSON.parse(cached));
+        }
+    } catch (_) {}
+    return null;
+}
+
+function writeCachedEquipment(preferencesData) {
+    const normalized = normalizePreferences(preferencesData);
+    try {
+        localStorage.setItem(EQUIPMENT_CACHE_KEY, JSON.stringify(normalized));
+    } catch (e) {
+        console.warn("[api.js] Не удалось сохранить фильтры в кеш localStorage:", e);
+    }
+    return normalized;
+}
+
+function clearCachedEquipment() {
+    try {
+        localStorage.removeItem(EQUIPMENT_CACHE_KEY);
+    } catch (_) {}
 }
 
 function blobToDataUrl(blob) {
@@ -250,6 +286,7 @@ const AuthAPI = {
 
     async login(email, password) {
         clearCachedAvatar();
+        clearCachedEquipment();
         const data = await rawRequest("/api/auth/login", {
             method: "POST",
             body: { email: email, password }
@@ -281,6 +318,7 @@ const AuthAPI = {
     // Шаг 2 регистрации: подтверждает код и сразу авторизует пользователя
     async verifyRegisterCode(email, code, customEndpoint = "/api/auth/register/verify") {
         clearCachedAvatar();
+        clearCachedEquipment();
         const data = await rawRequest(customEndpoint, {
             method: "POST",
             body: { email, code }
@@ -318,57 +356,90 @@ const AuthAPI = {
     },
 
     async updatePreferences(preferencesData, customEndpoint = "/api/db/me/preferences") {
-        const normalized = {
-            allergies: preferencesData?.allergies || [],
-            diets: preferencesData?.diets || [],
-            religions: preferencesData?.religions || [],
-            kitchen_equipment: preferencesData?.kitchen_equipment || []
-        };
+        const normalized = normalizePreferences(preferencesData);
 
         if (!this.isAuthenticated()) {
-            localStorage.setItem("global_cache_equipment", JSON.stringify(normalized));
+            writeCachedEquipment(normalized);
             sessionStorage.removeItem("recipeQueue");
-            return { code: 200, state: "OK (Guest Cached)" };
+            return { code: 200, state: "OK (Guest Cached)", preferences: normalized };
         }
 
-        const data = await rawRequest(customEndpoint, {
+        clearCachedEquipment();
+        const patchResponse = await rawRequest(customEndpoint, {
             method: "PATCH",
             body: normalized
         });
-        localStorage.removeItem("global_cache_equipment");
+
+        let syncedPreferences = normalized;
+        try {
+            const freshData = await this.getPreferences(customEndpoint, { forceRefresh: true });
+            if (freshData) {
+                syncedPreferences = writeCachedEquipment(freshData);
+            }
+        } catch (syncErr) {
+            console.warn("[api.js] Не удалось выполнить обратный GET фильтров после PATCH:", syncErr);
+        }
+
         sessionStorage.removeItem("recipeQueue");
-        return data;
+        return {
+            ...(patchResponse && typeof patchResponse === "object" ? patchResponse : { code: 200, state: "OK" }),
+            preferences: syncedPreferences
+        };
     },
 
-    async getPreferences(customEndpoint = "/api/db/me/preferences") {
-        return await rawRequest(customEndpoint, { method: "GET" });
+    async getPreferences(customEndpoint = "/api/db/me/preferences", { forceRefresh = false } = {}) {
+        if (!forceRefresh) {
+            const cached = readCachedEquipment();
+            if (cached) {
+                return cached;
+            }
+        }
+
+        if (!this.isAuthenticated()) {
+            const emptyEq = writeCachedEquipment({
+                allergies: [],
+                diets: [],
+                religions: [],
+                kitchen_equipment: []
+            });
+            return emptyEq;
+        }
+
+        const data = await rawRequest(customEndpoint, { method: "GET" });
+        if (data) {
+            return writeCachedEquipment(data);
+        }
+        return normalizePreferences(null);
     },
 
     // --- СХЕМА КЕШИРОВАНИЯ И ПРОВЕРОК ---
 
-    async getCachedEquipment() {
-        const cacheKey = "global_cache_equipment";
-        let cached = localStorage.getItem(cacheKey);
-        if (cached) {
-            return JSON.parse(cached);
+    async getCachedEquipment({ forceRefresh = false } = {}) {
+        if (!forceRefresh) {
+            const cached = readCachedEquipment();
+            if (cached) {
+                return cached;
+            }
         }
 
         if (!this.isAuthenticated()) {
-            const emptyEq = { allergies: [], diets: [], religions: [], kitchen_equipment: [] };
-            localStorage.setItem(cacheKey, JSON.stringify(emptyEq));
-            return emptyEq;
+            return writeCachedEquipment({
+                allergies: [],
+                diets: [],
+                religions: [],
+                kitchen_equipment: []
+            });
         }
 
         try {
-            const data = await this.getPreferences();
+            const data = await this.getPreferences("/api/db/me/preferences", { forceRefresh: true });
             if (data) {
-                localStorage.setItem(cacheKey, JSON.stringify(data));
-                return data;
+                return writeCachedEquipment(data);
             }
         } catch (e) {
             console.error("[api.js] Ошибка загрузки оборудования:", e);
         }
-        return { allergies: [], diets: [], religions: [], kitchen_equipment: [] };
+        return normalizePreferences(null);
     },
 
     getGuestReactionIds(actionType) {
@@ -499,7 +570,7 @@ const AuthAPI = {
 
             let prefs = {};
             try {
-                prefs = JSON.parse(localStorage.getItem("global_cache_equipment")) || {};
+                prefs = JSON.parse(localStorage.getItem(EQUIPMENT_CACHE_KEY)) || {};
             } catch (_) {}
 
             return await rawRequest(customEndpoint, {
