@@ -9,11 +9,11 @@ html, body {
   padding: 0;
   width: 100%;
   height: 100%;
-  background-color: #f5f5f5; 
+  background-color: #f5f5f5;
   display: flex;
   justify-content: center;
   align-items: center;
-  overflow: hidden; 
+  overflow: hidden;
 }
 
 /* Единый каркас мобильного приложения для ВСЕХ страниц сайта */
@@ -21,29 +21,37 @@ html, body {
   background: #ffffff;
   width: 100%;
   min-width: 280px;
-  max-width: 520px; 
-  height: 100vh; 
-  max-height: 880px; 
+  max-width: 520px;
+  height: 100vh;
+  max-height: 880px;
   display: flex;
   flex-direction: column;
   position: relative;
-  overflow: hidden; 
-  box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.1); 
+  overflow: hidden;
+  box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.1);
 }
-/* --- ГЛОБАЛЬНАЯ ШАПКА (ВЫНЕСЕНА ДЛЯ ВСЕХ СТРАНИЦ) --- */
+
+/* --- ГЛОБАЛЬНАЯ ШАПКА --- */
 .header-wrapper {
   display: flex;
   justify-content: flex-start;
-  align-items: center; /* Центрируем всё строго по вертикальной оси шапки */
-  padding: 0 24px;     /* Убрали верхний padding, так как высоту теперь держит сам контейнер */
+  align-items: center;
+
+  /* Учитываем безопасную зону сверху и по бокам */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: max(24px, env(safe-area-inset-left, 0px));
+  padding-right: max(24px, env(safe-area-inset-right, 0px));
+
   width: 100%;
-  flex-shrink: 0; 
-  height: 64px;        /* Оптимальная фиксированная высота для мобильной шапки */
+  flex-shrink: 0;
+  height: calc(64px + env(safe-area-inset-top, 0px));
+  min-height: calc(64px + env(safe-area-inset-top, 0px));
+
   background: #ffffff;
   gap: 8px;
 }
 
-/* Сбрасываем абсолютные фигмовские рамки у обертки логотипа, мешающие флексбоксу */
+/* Сбрасываем абсолютные фигмовские рамки у обертки логотипа */
 .foodtinder {
   position: relative !important;
   left: auto !important;
@@ -61,7 +69,7 @@ html, body {
   font-size: 24px;
   font-weight: 700;
   text-decoration: none;
-  line-height: 1; /* Убираем невидимые отступы шрифта */
+  line-height: 1;
 }
 
 /* Автоматический сдвиг блока входа в правый край */
@@ -80,7 +88,7 @@ html, body {
   cursor: pointer;
 }
 
-/* Контейнер для ссылок, чтобы они выстраивались в одну линию со слэшем */
+/* Контейнер для ссылок */
 .div3 {
   display: flex;
   align-items: center;
@@ -88,7 +96,7 @@ html, body {
   order: 1;
 }
 
-/* Фиксируем идентичный шрифт, размер и жирность для всех состояний ссылок */
+/* Стили ссылок */
 .div4,
 .div4:link,
 .div4:visited,
@@ -99,30 +107,30 @@ html, body {
   font-size: 18px;
   font-weight: 700;
   text-decoration: none;
-  white-space: nowrap; /* Защита от случайного переноса слов */
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Стилизация разделительного слэша из дизайна */
+/* Разделительный слэш */
 .slash-separator {
   color: #000000;
   font-family: var(--main-font);
   font-size: 18px;
   font-weight: 700;
-  padding: 0 4px; /* Компактные отступы по бокам слэша */
+  padding: 0 4px;
   cursor: default;
   user-select: none;
   flex-shrink: 0;
 }
 
-/* Меняем визуальный порядок: аватарка встанет справа от текстового контейнера div3 */
+/* Аватарка */
 .frame-5 {
   position: relative;
   width: 36px;
   height: 36px;
   flex-shrink: 0;
-  order: 2; 
+  order: 2;
 }
 
 .ellipse-2 {
@@ -159,9 +167,11 @@ html, body {
   transform: translate(-50%, -50%);
 }
 
+/* Экраны до 440px */
 @media (max-width: 440px) {
   .header-wrapper {
-    padding: 0 14px;
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
   }
 
   .foodtinder2 {
@@ -195,9 +205,11 @@ html, body {
   }
 }
 
+/* Экраны до 370px */
 @media (max-width: 370px) {
   .header-wrapper {
-    padding: 0 10px;
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
   }
 
   .foodtinder2 {
@@ -223,11 +235,15 @@ html, body {
   }
 }
 
+/* Экраны до 350px */
 @media (max-width: 350px) {
   .header-wrapper {
-    padding: 0 8px;
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
     gap: 6px;
-    height: 56px;
+
+    height: calc(56px + env(safe-area-inset-top, 0px));
+    min-height: calc(56px + env(safe-area-inset-top, 0px));
   }
 
   .foodtinder2 {
