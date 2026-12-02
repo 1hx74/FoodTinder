@@ -535,14 +535,27 @@ async function handleReaction(action) {
     cardEl.style.opacity = "0";
 
     let finished = false;
+    let swapped = false;
+
+    const swapEarly = () => {
+        if (swapped || finished) return;
+        swapped = true;
+        showNextFromQueue();
+    };
+
+    const earlySwapTimer = setTimeout(swapEarly, 140);
 
     const finishAnimation = async () => {
         if (finished) return;
         finished = true;
 
+        clearTimeout(earlySwapTimer);
         cardEl.removeEventListener("transitionend", onTransitionEnd);
 
-        await showNextFromQueue();
+        if (!swapped) {
+            swapped = true;
+            await showNextFromQueue();
+        }
         isReacting = false;
     };
 
