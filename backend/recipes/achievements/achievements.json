@@ -1,0 +1,145 @@
+[
+  {
+    "code": "register",
+    "title": "Успешная регистрация",
+    "description": "Поздравляю, вы теперь пользователь FoodTinder!",
+    "icon_url": "/static/achievements/register.svg",
+    "metric_type": "registration",
+    "target_count": 1,
+    "sort_order": 1
+  },
+  {
+    "code": "first_like",
+    "title": "Первый лайк",
+    "description": "Вы поставили первый лайк рецепту!",
+    "icon_url": "/static/achievements/like.svg",
+    "metric_type": "like",
+    "target_count": 1,
+    "sort_order": 2
+  },
+  {
+    "code": "first_dislike",
+    "title": "Первый дизлайк",
+    "description": "Вы поставили первый дизлайк рецепту!",
+    "icon_url": "/static/achievements/dislike.svg",
+    "metric_type": "dislike",
+    "target_count": 1,
+    "sort_order": 3
+  },
+  {
+    "code": "first_favorite",
+    "title": "Первый избранный рецепт",
+    "description": "Ваш первый рецепт в избранном!",
+    "icon_url": "/static/achievements/favorite.svg",
+    "metric_type": "favorite",
+    "target_count": 1,
+    "sort_order": 4
+  },
+  {
+    "code": "likes_100",
+    "title": "100 ЛАЙКОВ",
+    "description": "Вы поставили 100 лайков нашим рецептам!",
+    "icon_url": "/static/achievements/like-100.svg",
+    "metric_type": "like",
+    "target_count": 100,
+    "sort_order": 5
+  },
+  {
+    "code": "dislikes_100",
+    "title": "100 ДИЗЛАЙКОВ",
+    "description": "Вы поставили 100 дизлайков рецептам!",
+    "icon_url": "/static/achievements/dislike-100.svg",
+    "metric_type": "dislike",
+    "target_count": 100,
+    "sort_order": 6
+  },
+  {
+    "code": "favorites_100",
+    "title": "100 В ИЗБРАННОМ",
+    "description": "Вы добавили 100 рецептов в избранное",
+    "icon_url": "/static/achievements/favorite-100.svg",
+    "metric_type": "favorite",
+    "target_count": 100,
+    "sort_order": 7
+  },
+  {
+    "code": "first_diet",
+    "title": "Первый рацион",
+    "description": "Вы составили свой первый рацион",
+    "icon_url": "/static/achievements/diet.svg",
+    "metric_type": "diet",
+    "target_count": 1,
+    "sort_order": 8
+  },
+  {
+    "code": "gourmet",
+    "title": "Гурман",
+    "description": "Вы добавили в избраное 5 разнообразных блюд",
+    "icon_url": "/static/achievements/gourmet.svg",
+    "metric_type": "favorite",
+    "target_count": 5,
+    "sort_order": 9
+  },
+  {
+    "code": "confectioner",
+    "title": "Кондитер",
+    "description": "Вы добавили в избраное 5 сладких рецептов",
+    "icon_url": "/static/achievements/confectioner.svg",
+    "metric_type": "tag_reaction",
+    "action": "favorite",
+    "tag": "dessert",
+    "target_count": 5,
+    "sort_order": 10
+  },
+  {
+    "code": "meat_eater",
+    "title": "Мясоед",
+    "description": "Вы добавили в избраное 5 мясных рецептов",
+    "icon_url": "/static/achievements/meat-eater.svg",
+    "metric_type": "tag_reaction",
+    "action": "favorite",
+    "tag": "meat",
+    "target_count": 5,
+    "sort_order": 11
+  },
+  {
+    "code": "picky_person",
+    "title": "Привереда",
+    "description": "Вам не понравилось 20 рецептов",
+    "icon_url": "/static/achievements/picky-person.svg",
+    "metric_type": "dislike",
+    "target_count": 20,
+    "sort_order": 12
+  },
+  {
+    "code": "expert",
+    "title": "Эксперт",
+    "description": "Вы добавили 20 рецептов в избранное",
+    "icon_url": "/static/achievements/expert.svg",
+    "metric_type": "favorite",
+    "target_count": 20,
+    "sort_order": 13
+  },
+  {
+    "code": "alcohol_lover",
+    "title": "Любитель вечеринок",
+    "description": "Вы добавили 5 коктейлей в избранное",
+    "icon_url": "/static/achievements/party-lover.svg",
+    "metric_type": "tag_reaction",
+    "action": "favorite",
+    "tag": "alcohol",
+    "target_count": 5,
+    "sort_order": 14
+  },
+  {
+    "code": "asian_lover",
+    "title": "Любитель азии",
+    "description": "Вы лайкнули 5 азиатских блюд",
+    "icon_url": "/static/achievements/asian-lover.svg",
+    "metric_type": "tag_reaction",
+    "action": "like",
+    "tag": "asian",
+    "target_count": 5,
+    "sort_order": 15
+  }
+]
