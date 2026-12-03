@@ -41,6 +41,131 @@ function clearAllSessionCache() {
     sessionStorage.removeItem("selectedRecipe");
 }
 
+let isHandlingSessionExpired = false;
+
+function showSessionExpiredModal({ redirectToSwipeOnDecline = true } = {}) {
+    if (isHandlingSessionExpired) return Promise.resolve(false);
+    isHandlingSessionExpired = true;
+
+    return new Promise((resolve) => {
+        const cleanup = (choice) => {
+            const overlay = document.getElementById("session-expired-modal");
+            if (overlay) overlay.remove();
+            isHandlingSessionExpired = false;
+            resolve(choice);
+        };
+
+        if (!document.body) {
+            cleanup(false);
+            return;
+        }
+
+        const existing = document.getElementById("session-expired-modal");
+        if (existing) existing.remove();
+
+        const overlay = document.createElement("div");
+        overlay.id = "session-expired-modal";
+        overlay.setAttribute("role", "dialog");
+        overlay.setAttribute("aria-modal", "true");
+        overlay.style.cssText = [
+            "position:fixed",
+            "inset:0",
+            "z-index:99999",
+            "display:flex",
+            "align-items:center",
+            "justify-content:center",
+            "padding:16px",
+            "background:rgba(0,0,0,0.45)",
+            "backdrop-filter:blur(2px)"
+        ].join(";");
+
+        const card = document.createElement("div");
+        card.style.cssText = [
+            "width:100%",
+            "max-width:360px",
+            "background:#ffffff",
+            "color:#111111",
+            "border:1px solid #000000",
+            "border-radius:16px",
+            "padding:20px",
+            "box-shadow:0 12px 32px rgba(0,0,0,0.2)",
+            "font-family:var(--main-font, sans-serif)",
+            "text-align:center"
+        ].join(";");
+
+        const title = document.createElement("div");
+        title.textContent = "Сессия истекла";
+        title.style.cssText = "font-size:18px;font-weight:700;margin-bottom:8px;color:#000000;";
+
+        const text = document.createElement("p");
+        text.textContent = "Хотите авторизоваться снова?";
+        text.style.cssText = "font-size:14px;line-height:1.45;margin:0 0 18px;color:#333333;";
+
+        const actions = document.createElement("div");
+        actions.style.cssText = "display:flex;gap:10px;justify-content:center;";
+
+        const noBtn = document.createElement("button");
+        noBtn.type = "button";
+        noBtn.textContent = "Нет";
+        noBtn.style.cssText = [
+            "flex:1",
+            "height:44px",
+            "border-radius:12px",
+            "border:1px solid #000000",
+            "background:#f5f5f5",
+            "color:#111111",
+            "font-family:inherit",
+            "font-size:15px",
+            "font-weight:700",
+            "cursor:pointer"
+        ].join(";");
+
+        const yesBtn = document.createElement("button");
+        yesBtn.type = "button";
+        yesBtn.textContent = "Да";
+        yesBtn.style.cssText = [
+            "flex:1",
+            "height:44px",
+            "border-radius:12px",
+            "border:none",
+            "background:var(--primary-color, #964F4C)",
+            "color:#ffffff",
+            "font-family:inherit",
+            "font-size:15px",
+            "font-weight:700",
+            "cursor:pointer"
+        ].join(";");
+
+        noBtn.addEventListener("click", () => {
+            cleanup(false);
+            if (redirectToSwipeOnDecline) {
+                window.location.href = "/swipe/";
+            }
+        });
+
+        yesBtn.addEventListener("click", () => {
+            cleanup(true);
+            window.location.href = "/login/";
+        });
+
+        actions.appendChild(noBtn);
+        actions.appendChild(yesBtn);
+        card.appendChild(title);
+        card.appendChild(text);
+        card.appendChild(actions);
+        overlay.appendChild(card);
+        document.body.appendChild(overlay);
+    });
+}
+
+function handleExpiredSession({ redirectToSwipeOnDecline = true } = {}) {
+    clearAllSessionCache();
+    if (window.AuthAPI && typeof window.AuthAPI.updateHeaderUI === "function") {
+        window.AuthAPI.updateHeaderUI();
+    }
+    return showSessionExpiredModal({ redirectToSwipeOnDecline });
+}
+
 function normalizePreferences(preferencesData) {
     return {
         allergies: Array.isArray(preferencesData?.allergies) ? preferencesData.allergies : [],
@@ -204,7 +329,7 @@ function formatAuthErrorMessage(status, rawState) {
         if (state === "User not found" || state === "Unauthorized") {
             return "Неверный логин или пароль. Проверьте введенные данные.";
         }
-        return "Неверный логин или пароль.";
+        return "Сессия истекла или указаны неверные данные.";
     }
     if (status === 404) {
         if (state === "User not found") {
@@ -249,9 +374,14 @@ function formatAuthErrorMessage(status, rawState) {
     return state || "Ошибка запроса к серверу";
 }
 
-async function rawRequest(endpoint, { method = "GET", body } = {}) {
+function isAuthEndpoint(endpoint) {
+    return endpoint.startsWith("/api/auth/");
+}
+
+async function rawRequest(endpoint, { method = "GET", body, redirectToSwipeOnDecline = true } = {}) {
     const headers = { "Content-Type": "application/json" };
     const token = tokenStorage.get();
+    const hadToken = Boolean(token);
     if (token) {
         headers["Authorization"] = `Bearer ${token}`;
     }
@@ -273,6 +403,9 @@ async function rawRequest(endpoint, { method = "GET", body } = {}) {
     try { data = await response.json(); } catch (_) {}
 
     if (!response.ok) {
+        if (response.status === 401 && hadToken && !isAuthEndpoint(cleanEndpoint)) {
+            handleExpiredSession({ redirectToSwipeOnDecline });
+        }
         const rawError = data?.state || data?.message;
         const readableMessage = formatAuthErrorMessage(response.status, rawError);
         throw new ApiError(readableMessage, response.status, data);
@@ -283,6 +416,7 @@ async function rawRequest(endpoint, { method = "GET", body } = {}) {
 
 const AuthAPI = {
     compressAvatarFile,
+    handleExpiredSession,
 
     async login(email, password) {
         clearCachedAvatar();
@@ -502,6 +636,7 @@ const AuthAPI = {
 
         const headers = {};
         const token = tokenStorage.get();
+        const hadToken = Boolean(token);
         if (token) {
             headers["Authorization"] = `Bearer ${token}`;
         }
@@ -521,6 +656,9 @@ const AuthAPI = {
         try { data = await response.json(); } catch (_) {}
 
         if (!response.ok) {
+            if (response.status === 401 && hadToken) {
+                handleExpiredSession({ redirectToSwipeOnDecline: true });
+            }
             const rawError = data?.state || data?.message || data?.detail;
             const readableMessage =
                 typeof rawError === "string"
@@ -655,6 +793,7 @@ const AuthAPI = {
 
         const headers = {};
         const token = tokenStorage.get();
+        const hadToken = Boolean(token);
         if (token) {
             headers["Authorization"] = `Bearer ${token}`;
         }
@@ -671,6 +810,11 @@ const AuthAPI = {
 
         if (response.status === 404) {
             return null;
+        }
+
+        if (response.status === 401 && hadToken) {
+            handleExpiredSession({ redirectToSwipeOnDecline: true });
+            throw new ApiError("Сессия истекла или указаны неверные данные.", 401, null);
         }
 
         const contentType = response.headers.get("content-type") || "";

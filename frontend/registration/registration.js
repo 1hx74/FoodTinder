@@ -1,7 +1,7 @@
 /**
- * ДЛЯ ЧЕГО: Контроллер страницы Регистрации.
- * Валидирует форму, отправляет POST /api/auth/register (код уходит на почту)
- * и сохраняет данные во временную сессию для страницы подтверждения кода.
+- ДЛЯ ЧЕГО: Контроллер страницы Регистрации.
+- Валидирует форму, отправляет POST /api/auth/register (код уходит на почту)
+- и сохраняет данные во временную сессию для страницы подтверждения кода.
  */
 
 document.querySelector('.form-container').addEventListener('submit', async (event) => {
@@ -13,17 +13,17 @@ document.querySelector('.form-container').addEventListener('submit', async (even
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(email)) {
-    alert("Ошибка: Некорректный формат Email! Проверьте адрес (например, user@mail.ru).");
+    await alert("Ошибка: Некорректный формат Email! Проверьте адрес (например, user@mail.ru).");
     return;
   }
 
   if (password.length < 6) {
-    alert("Ошибка: Пароль слишком короткий! Придумайте пароль от 6 символов и длиннее.");
+    await alert("Ошибка: Пароль слишком короткий! Придумайте пароль от 6 символов и длиннее.");
     return;
   }
 
   if (password !== confirmPassword) {
-    alert("Ошибка: Пароли не совпадают!");
+    await alert("Ошибка: Пароли не совпадают!");
     return;
   }
 
@@ -39,11 +39,11 @@ document.querySelector('.form-container').addEventListener('submit', async (even
     sessionStorage.setItem("pendingPassword", password);
     sessionStorage.setItem("codeSentAt", String(Date.now()));
 
-    alert("Код подтверждения отправлен на почту ✨");
+    await alert("Код подтверждения отправлен на почту ✨");
     window.location.href = '/authentication/';
 
   } catch (error) {
-    alert(`Ошибка регистрации: ${error.message}`);
+    await alert(`Ошибка регистрации: ${error.message}`);
     console.error("Детали сбоя:", error);
   }
 });

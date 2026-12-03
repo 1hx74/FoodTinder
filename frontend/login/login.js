@@ -18,12 +18,12 @@ document.querySelector('.form-container').addEventListener('submit', async (even
   
   // Если пользователь ввел почту (есть @), но она кривая — ругаемся
   if (loginValue.includes('@') && !emailRegex.test(loginValue)) {
-    alert("Ошибка: Некорректный формат Email! Проверьте адрес.");
+    await alert("Ошибка: Некорректный формат Email! Проверьте адрес.");
     return;
   }
 
   if (!loginValue) {
-    alert("Ошибка: Введите логин или Email!");
+    await alert("Ошибка: Введите логин или Email!");
     return;
   }
 
@@ -40,7 +40,7 @@ document.querySelector('.form-container').addEventListener('submit', async (even
 
   } catch (error) {
     // 3. ОБРАБОТКА ОШИБОК СЕРВЕРА (через alert)
-    alert(`Ошибка входа: ${error.message}`);
+    await alert(`Ошибка входа: ${error.message}`);
     console.error("Детали сбоя:", error);
 
     // Возвращаем кнопку в исходное состояние

@@ -107,14 +107,14 @@ document.addEventListener("DOMContentLoaded", async () => {
                     if (response.preferences) {
                         applyPreferencesToToggles(response.preferences);
                     }
-                    alert("✨ Изменения успешно сохранены! Профиль обновлен. ✨");
+                    await alert("✨ Изменения успешно сохранены! Профиль обновлен. ✨");
                     window.location.href = "/account/";
                 } else {
-                    alert("Не удалось подтвердить сохранение настроек. Попробуйте ещё раз.");
+                    await alert("Не удалось подтвердить сохранение настроек. Попробуйте ещё раз.");
                 }
 
             } catch (error) {
-                alert(`Ошибка сохранения: ${error.message}`);
+                await alert(`Ошибка сохранения: ${error.message}`);
             }
         });
     }
