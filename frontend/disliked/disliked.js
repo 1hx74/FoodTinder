@@ -123,7 +123,7 @@
         }, 300);
       } catch (error) {
         console.error("Не удалось удалить дизлайк:", error);
-        alert("Ошибка при удалении. Попробуйте позже.");
+        await alert("Ошибка при удалении. Попробуйте позже.");
         removeBtn.disabled = false;
       }
     });

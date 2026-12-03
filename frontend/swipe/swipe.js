@@ -398,12 +398,12 @@ async function fillQueueInBackground() {
 - 404 отдельного рецепта обрабатывается непосредственно
 - в fetchSingleRecipe() и не завершает ленту.
  */
-function handleLoadError(error) {
+async function handleLoadError(error) {
     if (error.status === 500 || error.status === 0) {
-        alert("Технические шоколадки, уже чиним! Попробуйте обновить страницу чуть позже.");
+        await alert("Технические шоколадки, уже чиним! Попробуйте обновить страницу чуть позже.");
 
     } else if (error.status === 401) {
-        alert("Вы не авторизованы. Пожалуйста, войдите в аккаунт!");
+        await alert("Вы не авторизованы. Пожалуйста, войдите в аккаунт!");
         window.location.href = "/login/";
 
     } else if (error.status === 404) {
@@ -512,9 +512,9 @@ async function handleReaction(action) {
         }
 
         if (error.status === 404 && action === "favorite") {
-            alert("Этот рецепт больше недоступен.");
+            await alert("Этот рецепт больше недоступен.");
         } else if (error.status === 500 || error.status === 0) {
-            alert("Технические шоколадки, уже чиним!");
+            await alert("Технические шоколадки, уже чиним!");
             isReacting = false;
             return;
         }
@@ -535,14 +535,27 @@ async function handleReaction(action) {
     cardEl.style.opacity = "0";
 
     let finished = false;
+    let swapped = false;
+
+    const swapEarly = () => {
+        if (swapped || finished) return;
+        swapped = true;
+        showNextFromQueue();
+    };
+
+    const earlySwapTimer = setTimeout(swapEarly, 140);
 
     const finishAnimation = async () => {
         if (finished) return;
         finished = true;
 
+        clearTimeout(earlySwapTimer);
         cardEl.removeEventListener("transitionend", onTransitionEnd);
 
-        await showNextFromQueue();
+        if (!swapped) {
+            swapped = true;
+            await showNextFromQueue();
+        }
         isReacting = false;
     };
 

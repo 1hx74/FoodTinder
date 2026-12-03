@@ -1,9 +1,9 @@
 /**
- * ДЛЯ ЧЕГО: Изолированный контроллер страницы "Восстановление пароля".
- * 1. Шаг 1: Отправляет Email и новый пароль (POST /api/auth/password/recover),
- *    блокирует кнопку на 60 сек с обратным отсчётом.
- * 2. Шаг 2: Подтверждает код (POST /api/auth/password/recover/verify),
- *    сбрасывает старую сессию и перенаправляет на вход.
+- ДЛЯ ЧЕГО: Изолированный контроллер страницы "Восстановление пароля".
+- 1. Шаг 1: Отправляет Email и новый пароль (POST /api/auth/password/recover),
+-    блокирует кнопку на 60 сек с обратным отсчётом.
+- 2. Шаг 2: Подтверждает код (POST /api/auth/password/recover/verify),
+-    сбрасывает старую сессию и перенаправляет на вход.
  */
 
 const RECOVERY_COOLDOWN_SEC = 60;
@@ -78,17 +78,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             if (!emailRegex.test(email)) {
-                alert("Ошибка: Некорректный формат Email! Проверьте адрес.");
+                await alert("Ошибка: Некорректный формат Email! Проверьте адрес.");
                 return;
             }
 
             if (newPassword.length < 6) {
-                alert("Ошибка: Новый пароль должен быть не короче 6 символов.");
+                await alert("Ошибка: Новый пароль должен быть не короче 6 символов.");
                 return;
             }
 
             if (confirmPasswordInput && newPassword !== confirmPassword) {
-                alert("Ошибка: Пароли не совпадают!");
+                await alert("Ошибка: Пароли не совпадают!");
                 return;
             }
 
@@ -103,9 +103,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 sessionStorage.setItem("recoveryCodeSentAt", String(now));
 
                 startCooldown(now);
-                alert("✨ Код подтверждения отправлен на вашу почту! ✨");
+                await alert("✨ Код подтверждения отправлен на вашу почту! ✨");
             } catch (error) {
-                alert(`Ошибка отправки: ${error.message}`);
+                await alert(`Ошибка отправки: ${error.message}`);
                 console.error(error);
 
                 if (error.status === 429) {
@@ -128,12 +128,12 @@ document.addEventListener("DOMContentLoaded", () => {
             const targetEmail = (emailInput?.value.trim()) || sessionStorage.getItem("pendingRecoveryEmail");
 
             if (!targetEmail) {
-                alert("Ошибка: Сначала введите Email и новый пароль и запросите код!");
+                await alert("Ошибка: Сначала введите Email и новый пароль и запросите код!");
                 return;
             }
 
             if (!code) {
-                alert("Ошибка: Введите проверочный код!");
+                await alert("Ошибка: Введите проверочный код!");
                 return;
             }
 
@@ -148,10 +148,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 sessionStorage.removeItem("pendingRecoveryPassword");
                 sessionStorage.removeItem("recoveryCodeSentAt");
 
-                alert("✨ Пароль успешно изменён! Войдите с новым паролем. ✨");
+                await alert("✨ Пароль успешно изменён! Войдите с новым паролем. ✨");
                 window.location.href = "/login/";
             } catch (error) {
-                alert(`Ошибка проверки кода: ${error.message}`);
+                await alert(`Ошибка проверки кода: ${error.message}`);
                 console.error(error);
             }
         });

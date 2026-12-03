@@ -45,13 +45,13 @@
       await window.AuthAPI.removeFromFavorites(recipeId);
     } catch (error) {
       if (error.status === 401) {
-        alert("Вы не авторизованы. Пожалуйста, войдите в аккаунт!");
+        await alert("Вы не авторизованы. Пожалуйста, войдите в аккаунт!");
         window.location.href = "/login/";
         return;
       }
       if (error.status !== 404) {
         console.error("[favorites.js] Ошибка удаления из избранного:", error);
-        alert("Не удалось удалить рецепт из избранного. Попробуйте ещё раз.");
+        await alert("Не удалось удалить рецепт из избранного. Попробуйте ещё раз.");
         if (removeBtn) removeBtn.disabled = false;
         return;
       }
@@ -282,11 +282,11 @@
       }
     } catch (error) {
       if (error.status === 401) {
-        alert("Вы не авторизованы. Пожалуйста, войдите в аккаунт!");
+        await alert("Вы не авторизованы. Пожалуйста, войдите в аккаунт!");
         window.location.href = "/login/";
         return;
       } else if (error.status === 500 || error.status === 0) {
-        alert("Технические шоколадки, уже чиним! Попробуйте обновить страницу чуть позже.");
+        await alert("Технические шоколадки, уже чиним! Попробуйте обновить страницу чуть позже.");
       } else {
         console.error("[favorites.js] Ошибка загрузки избранного:", error);
       }
@@ -318,7 +318,7 @@
   /* Инициализация страницы и подгрузки по 5 карточек при прокрутке */
   document.addEventListener("DOMContentLoaded", async () => {
     if (!window.AuthAPI || !window.AuthAPI.isAuthenticated()) {
-      alert("Раздел «Избранное» доступен только авторизованным пользователям.");
+      await alert("Раздел «Избранное» доступен только авторизованным пользователям.");
       window.location.href = "/login/";
       return;
     }

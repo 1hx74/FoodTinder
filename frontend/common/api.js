@@ -41,6 +41,17 @@ function clearAllSessionCache() {
     sessionStorage.removeItem("selectedRecipe");
 }
 
+function handleExpiredSession({ redirectToSwipeOnDecline = true } = {}) {
+    clearAllSessionCache();
+    if (window.AuthAPI && typeof window.AuthAPI.updateHeaderUI === "function") {
+        window.AuthAPI.updateHeaderUI();
+    }
+    if (window.AuthAPI && typeof window.AuthAPI.handleExpiredSession === "function") {
+        return window.AuthAPI.handleExpiredSession({ redirectToSwipeOnDecline });
+    }
+    return Promise.resolve(false);
+}
+
 function normalizePreferences(preferencesData) {
     return {
         allergies: Array.isArray(preferencesData?.allergies) ? preferencesData.allergies : [],
@@ -204,7 +215,7 @@ function formatAuthErrorMessage(status, rawState) {
         if (state === "User not found" || state === "Unauthorized") {
             return "Неверный логин или пароль. Проверьте введенные данные.";
         }
-        return "Неверный логин или пароль.";
+        return "Сессия истекла или указаны неверные данные.";
     }
     if (status === 404) {
         if (state === "User not found") {
@@ -249,9 +260,14 @@ function formatAuthErrorMessage(status, rawState) {
     return state || "Ошибка запроса к серверу";
 }
 
-async function rawRequest(endpoint, { method = "GET", body } = {}) {
+function isAuthEndpoint(endpoint) {
+    return endpoint.startsWith("/api/auth/");
+}
+
+async function rawRequest(endpoint, { method = "GET", body, redirectToSwipeOnDecline = true } = {}) {
     const headers = { "Content-Type": "application/json" };
     const token = tokenStorage.get();
+    const hadToken = Boolean(token);
     if (token) {
         headers["Authorization"] = `Bearer ${token}`;
     }
@@ -273,6 +289,9 @@ async function rawRequest(endpoint, { method = "GET", body } = {}) {
     try { data = await response.json(); } catch (_) {}
 
     if (!response.ok) {
+        if (response.status === 401 && hadToken && !isAuthEndpoint(cleanEndpoint)) {
+            handleExpiredSession({ redirectToSwipeOnDecline });
+        }
         const rawError = data?.state || data?.message;
         const readableMessage = formatAuthErrorMessage(response.status, rawError);
         throw new ApiError(readableMessage, response.status, data);
@@ -283,6 +302,7 @@ async function rawRequest(endpoint, { method = "GET", body } = {}) {
 
 const AuthAPI = {
     compressAvatarFile,
+    handleExpiredSession,
 
     async login(email, password) {
         clearCachedAvatar();
@@ -502,6 +522,7 @@ const AuthAPI = {
 
         const headers = {};
         const token = tokenStorage.get();
+        const hadToken = Boolean(token);
         if (token) {
             headers["Authorization"] = `Bearer ${token}`;
         }
@@ -521,6 +542,9 @@ const AuthAPI = {
         try { data = await response.json(); } catch (_) {}
 
         if (!response.ok) {
+            if (response.status === 401 && hadToken) {
+                handleExpiredSession({ redirectToSwipeOnDecline: true });
+            }
             const rawError = data?.state || data?.message || data?.detail;
             const readableMessage =
                 typeof rawError === "string"
@@ -655,6 +679,7 @@ const AuthAPI = {
 
         const headers = {};
         const token = tokenStorage.get();
+        const hadToken = Boolean(token);
         if (token) {
             headers["Authorization"] = `Bearer ${token}`;
         }
@@ -671,6 +696,11 @@ const AuthAPI = {
 
         if (response.status === 404) {
             return null;
+        }
+
+        if (response.status === 401 && hadToken) {
+            handleExpiredSession({ redirectToSwipeOnDecline: true });
+            throw new ApiError("Сессия истекла или указаны неверные данные.", 401, null);
         }
 
         const contentType = response.headers.get("content-type") || "";

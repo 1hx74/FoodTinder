@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const password = sessionStorage.getItem("pendingPassword");
 
             if (!email || !password) {
-                alert("Данные регистрации утеряны. Заполните форму регистрации заново.");
+                await alert("Данные регистрации утеряны. Заполните форму регистрации заново.");
                 window.location.href = '/registration/';
                 return;
             }
@@ -70,9 +70,9 @@ document.addEventListener("DOMContentLoaded", () => {
             try {
                 await window.AuthAPI.register(email, username, password);
                 sessionStorage.setItem("codeSentAt", String(Date.now()));
-                alert("Новый код отправлен на почту ✨");
+                await alert("Новый код отправлен на почту ✨");
             } catch (error) {
-                alert(`Не удалось отправить код: ${error.message}`);
+                await alert(`Не удалось отправить код: ${error.message}`);
             } finally {
                 startResendTimer(resendBtn);
             }
@@ -87,7 +87,7 @@ document.querySelector('.form-container').addEventListener('submit', async funct
     const email = sessionStorage.getItem("pendingEmail");
 
     if (!email) {
-        alert("Сессия регистрации истекла. Заполните форму заново.");
+        await alert("Сессия регистрации истекла. Заполните форму заново.");
         window.location.href = '/registration/';
         return;
     }
@@ -96,9 +96,9 @@ document.querySelector('.form-container').addEventListener('submit', async funct
         await window.AuthAPI.verifyRegisterCode(email, code);
         clearPendingSession();
 
-        alert("✨ Регистрация успешно подтверждена! Добро пожаловать! ✨");
+        await alert("✨ Регистрация успешно подтверждена! Добро пожаловать! ✨");
         window.location.href = '/swipe/';
     } catch (error) {
-        alert(`Ошибка проверки кода: ${error.message}`);
+        await alert(`Ошибка проверки кода: ${error.message}`);
     }
 });

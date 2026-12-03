@@ -96,12 +96,12 @@ document.addEventListener("DOMContentLoaded", async () => {
             console.error("[profile.js] Ошибка получения профиля:", error);
 
             if (error.status === 401) {
-                alert("Ошибка 401: Пользователь не авторизован. Переходим на страницу входа.");
+                await alert("Ошибка 401: Пользователь не авторизован. Переходим на страницу входа.");
                 window.location.href = "/login/";
                 return null;
             }
 
-            alert(`Ошибка получения данных профиля: ${error.message}`);
+            await alert(`Ошибка получения данных профиля: ${error.message}`);
             return null;
         }
     }
@@ -121,13 +121,13 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (!file) return;
 
             if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
-                alert("Ошибка: Поддерживаются только форматы JPEG, PNG, WEBP и GIF!");
+                await alert("Ошибка: Поддерживаются только форматы JPEG, PNG, WEBP и GIF!");
                 filePicker.value = "";
                 return;
             }
 
             if (file.size === 0 || file.size > MAX_AVATAR_BYTES) {
-                alert("Ошибка: Размер файла должен быть больше 0 и не превышать 5 МБ!");
+                await alert("Ошибка: Размер файла должен быть больше 0 и не превышать 5 МБ!");
                 filePicker.value = "";
                 return;
             }
@@ -142,15 +142,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                     window.AuthAPI.updateHeaderUI();
                 }
                 console.log("[profile.js] Аватар сжат и загружен");
-                alert("Аватарка успешно обновлена!");
+                await alert("Аватарка успешно обновлена!");
             } catch (error) {
                 console.error("[profile.js] Ошибка загрузки аватарки:", error);
                 if (error.status === 401) {
-                    alert("Ошибка 401: Пользователь не авторизован. Переходим на страницу входа.");
+                    await alert("Ошибка 401: Пользователь не авторизован. Переходим на страницу входа.");
                     window.location.href = "/login/";
                     return;
                 }
-                alert(`Ошибка загрузки аватарки: ${error.message}`);
+                await alert(`Ошибка загрузки аватарки: ${error.message}`);
             } finally {
                 filePicker.value = "";
             }
@@ -200,19 +200,19 @@ document.addEventListener("DOMContentLoaded", async () => {
             const today = new Date().toISOString().slice(0, 10);
 
             if (!payload.username) {
-                alert("Ошибка: Имя не может быть пустым!");
+                await alert("Ошибка: Имя не может быть пустым!");
                 return;
             }
             if (!payload.birth_date || payload.birth_date > today) {
-                alert("Ошибка: Укажите корректную дату рождения (не в будущем)!");
+                await alert("Ошибка: Укажите корректную дату рождения (не в будущем)!");
                 return;
             }
             if (!(payload.height >= 50 && payload.height <= 250)) {
-                alert("Ошибка: Рост должен быть от 50 до 250 см!");
+                await alert("Ошибка: Рост должен быть от 50 до 250 см!");
                 return;
             }
             if (!(payload.weight >= 20 && payload.weight <= 300)) {
-                alert("Ошибка: Вес должен быть от 20 до 300 кг!");
+                await alert("Ошибка: Вес должен быть от 20 до 300 кг!");
                 return;
             }
 
@@ -229,21 +229,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 if (mismatches.length) {
                     console.warn("[profile.js] Сервер вернул не то, что мы отправили:", mismatches);
-                    alert(`Сохранено, но сервер вернул другие значения полей: ${mismatches.join(", ")}`);
+                    await alert(`Сохранено, но сервер вернул другие значения полей: ${mismatches.join(", ")}`);
                 } else {
                     console.log("[profile.js] Сверка прошла: данные на сервере совпадают с отправленными");
-                    alert("Профиль успешно сохранен на сервере!");
+                    await alert("Профиль успешно сохранен на сервере!");
                 }
             } catch (error) {
                 console.error("[profile.js] Ошибка сохранения профиля:", error);
 
                 if (error.status === 401) {
-                    alert("Ошибка 401: Сессия истекла. Выполните вход заново.");
+                    await alert("Ошибка 401: Сессия истекла. Выполните вход заново.");
                     window.location.href = "/login/";
                     return;
                 }
 
-                alert(`Ошибка сохранения: ${error.message}`);
+                await alert(`Ошибка сохранения: ${error.message}`);
             } finally {
                 if (submitBtn) submitBtn.disabled = false;
             }
