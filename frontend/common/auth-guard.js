@@ -26,7 +26,9 @@
         // Токен недействителен или истёк
         if (error.status === 401 || error.status === 403) {
             AuthAPI.logout();
-            window.location.replace("/login/");
+            document.documentElement.classList.remove("auth-checking");
+            const goLogin = await confirm("Сессия истекла. Хотите авторизоваться снова?");
+            window.location.href = goLogin ? "/login/" : "/swipe/";
             return;
         }
 
@@ -34,7 +36,6 @@
         console.error("Ошибка проверки авторизации:", error);
 
         document.documentElement.classList.remove("auth-checking");
-        await alert("Не удалось проверить авторизацию. Попробуйте обновить страницу.");
     }
 
 })();
