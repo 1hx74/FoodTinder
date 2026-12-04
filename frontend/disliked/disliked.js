@@ -1,9 +1,11 @@
+
 /* global window, document, AuthAPI, rawRequest, RecipeCard */
 
 (function () {
   "use strict";
 
   const BATCH_SIZE = 5;
+
   let allDislikedIds = null;
   let loadedCount = 0;
   let isLoadingBatch = false;
@@ -22,6 +24,7 @@
 
     const loadPromises = imgs.map((img) => {
       if (img.complete) return Promise.resolve();
+
       return new Promise((resolve) => {
         const done = () => resolve();
         img.addEventListener("load", done, { once: true });
@@ -30,6 +33,98 @@
     });
 
     return withTimeout(Promise.all(loadPromises), 1200);
+  }
+
+  function getRecipeId(item) {
+    return typeof item === "object" && item !== null
+      ? item.recipe_id
+      : item;
+  }
+
+  // Проверка пустого списка
+  function updateEmptyState() {
+    const listEl = document.getElementById("recipes-list");
+    const emptyEl = document.getElementById("empty-state");
+
+    if (!listEl || !emptyEl) return;
+
+    if (listEl.children.length === 0 && !hasMore) {
+      emptyEl.style.display = "flex";
+    } else {
+      emptyEl.style.display = "none";
+    }
+  }
+
+  // Удаление рецепта из непонравившихся
+  async function handleRemoveDisliked(recipeId, cardEl, removeBtn) {
+    if (recipeId === undefined || recipeId === null || !cardEl) return;
+
+    if (removeBtn) removeBtn.disabled = true;
+
+    try {
+      if (window.AuthAPI && window.AuthAPI.isAuthenticated()) {
+        try {
+          await window.AuthAPI.removeFromDisliked(recipeId);
+        } catch (error) {
+          if (error.status !== 404) {
+            throw error;
+          }
+        }
+      } else {
+        const disliked = window.AuthAPI
+          ? window.AuthAPI.getGuestReactionIds("disliked")
+          : [];
+
+        const updated = disliked.filter(
+          (id) => String(id) !== String(recipeId)
+        );
+
+        localStorage.setItem(
+          "guest_cache_disliked_ids",
+          JSON.stringify(updated)
+        );
+      }
+
+      // Удаляем ID из общего массива
+      if (Array.isArray(allDislikedIds)) {
+        const idx = allDislikedIds.findIndex(
+          (item) => String(getRecipeId(item)) === String(recipeId)
+        );
+
+        if (idx !== -1) {
+          allDislikedIds.splice(idx, 1);
+
+          if (idx < loadedCount) {
+            loadedCount = Math.max(0, loadedCount - 1);
+          }
+        }
+      }
+
+      hasMore = Array.isArray(allDislikedIds)
+        ? loadedCount < allDislikedIds.length
+        : hasMore;
+
+      // Анимация удаления
+      cardEl.style.transition = "all 0.3s ease";
+      cardEl.style.opacity = "0";
+      cardEl.style.transform = "scale(0.9)";
+
+      setTimeout(() => {
+        cardEl.remove();
+
+        updateEmptyState();
+
+        if (hasMore) {
+          checkAndLoadMore();
+        }
+      }, 300);
+
+    } catch (error) {
+      console.error("Не удалось удалить дизлайк:", error);
+      alert("Ошибка при удалении. Попробуйте позже.");
+
+      if (removeBtn) removeBtn.disabled = false;
+    }
   }
 
   function buildCardMarkup() {
@@ -99,33 +194,17 @@
   function createRecipeCard(recipe) {
     const card = buildCardMarkup();
 
+    if (recipe.recipe_id !== undefined && recipe.recipe_id !== null) {
+      card.dataset.recipeId = String(recipe.recipe_id);
+    }
+
     const removeBtn = card.querySelector(".remove-favorite-btn");
-    removeBtn?.addEventListener("click", async (e) => {
+
+    removeBtn?.addEventListener("click", (e) => {
       e.stopPropagation();
       e.preventDefault();
-      removeBtn.disabled = true;
 
-      try {
-        if (window.AuthAPI && window.AuthAPI.isAuthenticated()) {
-          await AuthAPI.removeFromDisliked(recipe.recipe_id);
-        } else {
-          const disliked = AuthAPI.getGuestReactionIds("disliked");
-          const updated = disliked.filter((id) => String(id) !== String(recipe.recipe_id));
-          localStorage.setItem("guest_cache_disliked_ids", JSON.stringify(updated));
-        }
-
-        card.style.transition = "all 0.3s ease";
-        card.style.opacity = "0";
-        card.style.transform = "scale(0.9)";
-        setTimeout(() => {
-          card.remove();
-          checkAndLoadMore();
-        }, 300);
-      } catch (error) {
-        console.error("Не удалось удалить дизлайк:", error);
-        await alert("Ошибка при удалении. Попробуйте позже.");
-        removeBtn.disabled = false;
-      }
+      handleRemoveDisliked(recipe.recipe_id, card, removeBtn);
     });
 
     if (window.RecipeCard && typeof window.RecipeCard.fill === "function") {
@@ -148,33 +227,53 @@
       if (!isCurrentlyExpanded) {
         toggleBtn.dataset.loading = "true";
         toggleBtn.disabled = true;
+
         if (btnLabel) btnLabel.innerText = "Загрузка...";
 
         try {
-          if (!stepsLoaded && window.RecipeCard && typeof window.RecipeCard.loadHyperTextContent === "function") {
+          if (
+            !stepsLoaded &&
+            window.RecipeCard &&
+            typeof window.RecipeCard.loadHyperTextContent === "function"
+          ) {
             stepsLoaded = true;
+
             const rawHyperText = recipe["hyper-text"] || recipe.hyper_text;
-            await withTimeout(window.RecipeCard.loadHyperTextContent(rawHyperText, stepsText), 1500);
+
+            await withTimeout(
+              window.RecipeCard.loadHyperTextContent(rawHyperText, stepsText),
+              1500
+            );
           }
+
           await waitForImagesInContainer(stepsText);
+
         } catch (err) {
           console.error("Ошибка при раскрытии рецепта:", err);
+
         } finally {
           toggleBtn.dataset.loading = "false";
           toggleBtn.disabled = false;
           card.classList.add("expanded");
+
           if (btnLabel) btnLabel.innerText = "Свернуть";
 
           const yOffset = -80;
-          const y = card.getBoundingClientRect().top + window.pageYOffset + yOffset;
+          const y = card.getBoundingClientRect().top +
+            window.pageYOffset + yOffset;
+
           window.scrollTo({ top: y, behavior: "smooth" });
         }
+
       } else {
         card.classList.remove("expanded");
+
         if (btnLabel) btnLabel.innerText = "Посмотреть рецепт";
 
         const yOffset = -80;
-        const y = card.getBoundingClientRect().top + window.pageYOffset + yOffset;
+        const y = card.getBoundingClientRect().top +
+          window.pageYOffset + yOffset;
+
         window.scrollTo({ top: y, behavior: "smooth" });
       }
     });
@@ -184,61 +283,121 @@
 
   async function loadNextBatch() {
     if (isLoadingBatch || !hasMore) return;
+
     isLoadingBatch = true;
+
     const listEl = document.getElementById("recipes-list");
     const sentinelEl = document.getElementById("loading-sentinel");
-    const emptyEl = document.getElementById("empty-state");
+
     if (sentinelEl) sentinelEl.style.display = "block";
 
     try {
       if (allDislikedIds === null) {
         if (window.AuthAPI && window.AuthAPI.isAuthenticated()) {
-          const response = await rawRequest("/api/db/recipes/disliked", { method: "GET" });
-          allDislikedIds = Array.isArray(response) ? response : (response?.recipes || []);
+          const response = await rawRequest(
+            "/api/db/recipes/disliked",
+            { method: "GET" }
+          );
+
+          allDislikedIds = Array.isArray(response)
+            ? response
+            : (response?.recipes || []);
         } else {
-          allDislikedIds = window.AuthAPI ? window.AuthAPI.getGuestReactionIds("disliked") : [];
+          allDislikedIds = window.AuthAPI
+            ? window.AuthAPI.getGuestReactionIds("disliked")
+            : [];
         }
       }
 
       if (allDislikedIds.length === 0) {
         hasMore = false;
-        if (emptyEl) emptyEl.style.display = "flex";
-        if (sentinelEl) sentinelEl.style.display = "none";
+        updateEmptyState();
         return;
       }
 
-      const slice = allDislikedIds.slice(loadedCount, loadedCount + BATCH_SIZE);
+      const startIndex = loadedCount;
+
+      const slice = allDislikedIds.slice(
+        loadedCount,
+        loadedCount + BATCH_SIZE
+      );
+
       loadedCount += slice.length;
-      if (loadedCount >= allDislikedIds.length) hasMore = false;
 
-      const fullRecipes = await Promise.all(slice.map(async (item) => {
-        const id = typeof item === "object" ? item.recipe_id : item;
-        try { return await window.AuthAPI.getRecipeById(id); } catch { return null; }
-      }));
-
-      for (const recipe of fullRecipes.filter(Boolean)) {
-        if (listEl) listEl.appendChild(createRecipeCard(recipe));
+      if (loadedCount >= allDislikedIds.length) {
+        hasMore = false;
       }
+
+      const fullRecipes = await Promise.all(
+        slice.map(async (item) => {
+          const id = getRecipeId(item);
+
+          if (id === undefined || id === null) return null;
+
+          try {
+            return await window.AuthAPI.getRecipeById(id);
+          } catch (error) {
+            console.warn(`Рецепт ${id} не найден или недоступен:`, error);
+            return null;
+          }
+        })
+      );
+
+      // Убираем ID рецептов, которых больше нет в базе.
+      const invalidIndexes = [];
+
+      fullRecipes.forEach((recipe, index) => {
+        if (!recipe) {
+          invalidIndexes.push(startIndex + index);
+        }
+      });
+
+      for (const index of invalidIndexes.reverse()) {
+        allDislikedIds.splice(index, 1);
+        loadedCount = Math.max(0, loadedCount - 1);
+      }
+
+      // Добавляем найденные карточки.
+      for (const recipe of fullRecipes.filter(Boolean)) {
+        if (listEl) {
+          listEl.appendChild(createRecipeCard(recipe));
+        }
+      }
+
+      hasMore = loadedCount < allDislikedIds.length;
+
+      updateEmptyState();
+
     } catch (error) {
-      console.error("Ошибка загрузки:", error);
-      if (emptyEl) emptyEl.style.display = "flex";
+      console.error("Ошибка загрузки непонравившихся рецептов:", error);
+
     } finally {
       isLoadingBatch = false;
-      if (sentinelEl) sentinelEl.style.display = hasMore ? "block" : "none";
+
+      if (sentinelEl) {
+        sentinelEl.style.display = hasMore ? "block" : "none";
+      }
     }
   }
 
   function checkAndLoadMore() {
     if (!hasMore || isLoadingBatch) return;
+
     const sentinelEl = document.getElementById("loading-sentinel");
     if (!sentinelEl) return;
+
     if (sentinelEl.getBoundingClientRect().top <= window.innerHeight + 300) {
-      loadNextBatch().then(() => { if (hasMore) setTimeout(checkAndLoadMore, 100); });
+      loadNextBatch().then(() => {
+        if (hasMore) {
+          setTimeout(checkAndLoadMore, 100);
+        }
+      });
     }
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
     const goBtn = document.getElementById("go-to-recipes-btn");
+
     if (goBtn) {
       goBtn.addEventListener("click", (e) => {
         e.preventDefault();
@@ -248,6 +407,14 @@
 
     await loadNextBatch();
     checkAndLoadMore();
-    window.addEventListener("scroll", checkAndLoadMore, { passive: true });
+
+    window.addEventListener("scroll", checkAndLoadMore, {
+      passive: true
+    });
+
+    window.addEventListener("resize", checkAndLoadMore, {
+      passive: true
+    });
   });
+
 })();
