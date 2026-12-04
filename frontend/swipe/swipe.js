@@ -214,9 +214,9 @@ async function loadCurrentRecipeHyperText() {
 }
 
 /**
- * В свёрнутом виде показывает ТОЛЬКО первую строку оборудования.
- * В развёрнутом — все пилюли.
- * Скрытие по реальной позиции (offsetTop) — вторая строка никогда не видна.
+- В свёрнутом виде показывает ТОЛЬКО первую строку оборудования.
+- В развёрнутом — все пилюли.
+- Скрытие по реальной позиции (offsetTop) — вторая строка никогда не видна.
  */
 function updateEquipmentVisibility() {
     const container = document.getElementById("recipe-equipment");
@@ -250,8 +250,8 @@ function updateEquipmentVisibility() {
 }
 
 /**
- * Принудительный пересчёт высоты карточки
- * (чтобы рамка + кнопка корректно отображались)
+- Принудительный пересчёт высоты карточки
+- (чтобы рамка + кнопка корректно отображались)
  */
 function forceCardLayout() {
     const cardEl = document.getElementById("recipe-card");
@@ -851,34 +851,60 @@ document.addEventListener("DOMContentLoaded", () => {
                     cardEl.classList.add("expanded");
                     document.documentElement.classList.add("is-recipe-expanded");
                     document.body.classList.add("is-recipe-expanded");
+                    updateEquipmentVisibility();
+                    forceCardLayout();
                     if (btnText) btnText.innerText = "Свернуть";
+
+                    const yOffset = -80;
+                    const y = cardEl.getBoundingClientRect().top +
+                        window.pageYOffset + yOffset;
+                    window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+                }
+            } else {
+                const yOffset = -80;
+                const y = Math.max(
+                    0,
+                    cardEl.getBoundingClientRect().top + window.pageYOffset + yOffset
+                );
+                const currentScroll = window.pageYOffset || document.documentElement.scrollTop || 0;
+
+                const finishCollapse = () => {
+                    cardEl.classList.remove("expanded");
+                    document.documentElement.classList.remove("is-recipe-expanded");
+                    document.body.classList.remove("is-recipe-expanded");
+                    if (btnText) btnText.innerText = "Посмотреть рецепт";
 
                     updateEquipmentVisibility();
                     forceCardLayout();
+                };
+
+                if (Math.abs(currentScroll - y) > 4) {
+                    window.scrollTo({ top: y, behavior: "smooth" });
+
+                    let done = false;
+                    const onScrollEnd = () => {
+                        if (done) return;
+                        const now = window.pageYOffset || document.documentElement.scrollTop || 0;
+                        if (Math.abs(now - y) <= 4) {
+                            done = true;
+                            window.removeEventListener("scroll", onScrollEnd);
+                            clearTimeout(fallbackTimer);
+                            finishCollapse();
+                        }
+                    };
+
+                    const fallbackTimer = setTimeout(() => {
+                        if (done) return;
+                        done = true;
+                        window.removeEventListener("scroll", onScrollEnd);
+                        finishCollapse();
+                    }, 350);
+
+                    window.addEventListener("scroll", onScrollEnd, { passive: true });
+                } else {
+                    finishCollapse();
                 }
-            } else {
-                cardEl.classList.remove("expanded");
-                document.documentElement.classList.remove("is-recipe-expanded");
-                document.body.classList.remove("is-recipe-expanded");
-                if (btnText) btnText.innerText = "Посмотреть рецепт";
-
-                updateEquipmentVisibility();
-                forceCardLayout();
-
-                window.scrollTo({
-                    top: 0,
-                    behavior: "smooth"
-                });
             }
         });
     }
-});
-
-// Обновляем видимость оборудования при изменении размера окна
-window.addEventListener("resize", () => {
-    clearTimeout(window.__equipmentResizeTimer);
-    window.__equipmentResizeTimer = setTimeout(() => {
-        updateEquipmentVisibility();
-        forceCardLayout();
-    }, 100);
 });
