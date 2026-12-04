@@ -7,21 +7,22 @@
 
 html,
 body {
-    height: auto;
-    min-height: 100vh;
-    overflow-x: hidden;
-    overflow-y: auto;
-    margin: 0;
-    padding: 0;
+  height: auto;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
 }
 
 .div {
-    min-height: 100vh;
-    height: auto;
-    display: flex;
-    flex-direction: column;
-    overflow: visible;
+  min-height: 100vh;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
 }
+
 /* =========================================================
    SPA-РЕЖИМ НА ОДНОЙ СТРАНИЦЕ (ПРОКРУТКА ВСЕЙ СТРАНИЦЫ)
    ========================================================= */
@@ -36,6 +37,69 @@ body {
   padding: 24px clamp(10px, 6vw, 24px) 56px clamp(10px, 6vw, 24px);
   overflow: visible !important;
   box-sizing: border-box;
+}
+
+/* В сжатом виде — без прокрутки, нижняя панель реакций чуть ниже с отступом от карточки */
+html:not(.is-recipe-expanded),
+body:not(.is-recipe-expanded),
+html:not(.is-recipe-expanded) .div,
+body:not(.is-recipe-expanded) .div {
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+}
+
+html:not(.is-recipe-expanded) .main-content,
+body:not(.is-recipe-expanded) .main-content {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: calc(100dvh - 60px) !important;
+  max-height: calc(100dvh - 60px) !important;
+  padding: 10px clamp(10px, 6vw, 24px) 12px clamp(10px, 6vw, 24px) !important;
+  justify-content: center;
+  gap: 14px;
+  overflow: hidden !important;
+}
+
+html:not(.is-recipe-expanded) .frame-18,
+body:not(.is-recipe-expanded) .frame-18 {
+  height: clamp(50px, 8dvh, 68px);
+  margin-top: 10px;
+}
+
+/* Когда карточка развёрнута — возвращаем свободный рост и прокрутку страницы */
+html.is-recipe-expanded,
+body.is-recipe-expanded {
+  height: auto !important;
+  min-height: 100dvh !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+html.is-recipe-expanded .div,
+body.is-recipe-expanded .div {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: none !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+html.is-recipe-expanded .main-content,
+body.is-recipe-expanded .main-content {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  flex: none !important;
+  height: auto !important;
+  min-height: auto !important;
+  max-height: none !important;
+  padding: 20px clamp(10px, 6vw, 24px) 48px clamp(10px, 6vw, 24px) !important;
+  overflow: visible !important;
 }
 
 /* Скрываем панель свайпов снизу в развернутом виде */
@@ -156,9 +220,16 @@ body {
   .main-content {
     padding: 14px clamp(10px, 6vw, 24px) 24px clamp(10px, 6vw, 24px);
   }
+  html:not(.is-recipe-expanded) .main-content,
+  body:not(.is-recipe-expanded) .main-content {
+    padding: 8px clamp(10px, 6vw, 24px) 8px clamp(10px, 6vw, 24px) !important;
+    gap: 10px;
+  }
   .div5 { height: 44px; }
   .div6 { font-size: clamp(12px, 3.8vw, 15px); }
   .frame-18 { height: clamp(54px, 15vw, 68px); margin-top: 8px; }
+  html:not(.is-recipe-expanded) .frame-18,
+  body:not(.is-recipe-expanded) .frame-18 { height: clamp(44px, 7.5dvh, 56px); margin-top: 6px; }
   .reaction-btn,
   .div8,
   .div9,
@@ -172,9 +243,16 @@ body {
   .main-content {
     padding: 8px clamp(10px, 6vw, 24px) 16px clamp(10px, 6vw, 24px);
   }
+  html:not(.is-recipe-expanded) .main-content,
+  body:not(.is-recipe-expanded) .main-content {
+    padding: 6px clamp(10px, 6vw, 24px) 6px clamp(10px, 6vw, 24px) !important;
+    gap: 8px;
+  }
   .div5 { height: 40px; }
   .div6 { font-size: 12px; }
   .frame-18 { height: 50px; margin-top: 6px; }
+  html:not(.is-recipe-expanded) .frame-18,
+  body:not(.is-recipe-expanded) .frame-18 { height: 42px; margin-top: 4px; }
   .reaction-btn,
   .div8,
   .div9,
@@ -184,18 +262,4 @@ body {
     max-width: 54px;
     max-height: 50px;
   }
-}
-
-/* Разрешаем странице скроллиться в развернутом виде */
-body {
-  overflow-y: auto;
-}
-
-/* Исправляем только высоту */
-html,
-body,
-.div,
-.main-content {
-    height: auto !important;
-    max-height: none !important;
 }

@@ -193,12 +193,21 @@
                 const prefs = await loadUserPreferences();
                 const userEquipment = Array.isArray(prefs && prefs.kitchen_equipment) ? prefs.kitchen_equipment : [];
 
-                recipe.equipment.forEach((rawKey) => {
-                    const itemKey = String(rawKey || "").trim();
-                    if (!itemKey) return;
+                const sortedEquipment = recipe.equipment
+                    .map((rawKey, index) => {
+                        const itemKey = String(rawKey || "").trim();
+                        if (!itemKey) return null;
+                        const isAvailable = userEquipment.includes(itemKey);
+                        return { itemKey, isAvailable, index };
+                    })
+                    .filter(Boolean)
+                    .sort((a, b) => {
+                        if (a.isAvailable === b.isAvailable) return a.index - b.index;
+                        return a.isAvailable ? 1 : -1;
+                    });
 
+                sortedEquipment.forEach(({ itemKey, isAvailable }) => {
                     const pill = document.createElement("div");
-                    const isAvailable = userEquipment.includes(itemKey);
                     pill.className = `equipment-pill ${isAvailable ? "available" : "unavailable"}`;
                     pill.innerText = EQUIPMENT_TRANSLATIONS[itemKey] || itemKey;
                     equipmentContainer.appendChild(pill);

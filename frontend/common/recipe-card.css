@@ -11,12 +11,31 @@
   padding: 20px 22px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 12px;
-  transition: transform 0.25s ease;
+  transition: transform 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
   overflow: hidden;
 }
 
+/* Свёрнутое состояние */
+.frame-16:not(.expanded) {
+  height: clamp(440px, calc(100dvh - 175px), 590px);
+  max-height: clamp(440px, calc(100dvh - 175px), 590px);
+  overflow: hidden;
+}
+
+.frame-16:not(.expanded) .recipe-inner-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.frame-16:not(.expanded) .ingredients-section,
+.frame-16:not(.expanded) .recipe-steps-section {
+  display: none;
+}
+
+/* Развёрнутое состояние */
 .frame-16.expanded {
   height: auto !important;
   max-height: none !important;
@@ -34,17 +53,18 @@
   max-height: 0;
   opacity: 0;
   overflow: hidden;
-  transition: max-height 0.35s ease, opacity 0.3s ease, padding 0.3s ease;
+  transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.4s ease,
+              padding-top 0.4s ease;
   padding-top: 0;
-  border-top: none;
+  border-top: 1px solid transparent;
 }
 
 .frame-16.expanded .expandable-section {
-  max-height: none !important;
-  height: auto !important;
+  max-height: none;
   opacity: 1;
-  overflow-y: visible !important;
-  padding-top: 10px;
+  overflow: visible !important;
+  padding-top: 12px;
   border-top: 1px solid #ececec;
 }
 
@@ -66,6 +86,7 @@
   width: 100%;
   min-width: 0;
   height: auto;
+  flex-shrink: 1;
 }
 
 .frame-16 .div7 {
@@ -190,6 +211,7 @@
   object-fit: contain;
 }
 
+/* ОБОРУДОВАНИЕ */
 .equipment-section {
   display: flex;
   flex-direction: column;
@@ -197,15 +219,24 @@
   width: 100%;
   min-width: 0;
   padding-top: 10px;
+  padding-bottom: 0;
   border-top: 1px solid #ececec;
   flex-shrink: 0;
+  background: #ffffff;
 }
 
 .equipment-container {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  max-height: 62px;
+  max-height: 42px;
+  overflow: hidden;
+  transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Одна строка */
+.frame-16:not(.expanded) .equipment-container {
+  max-height: 36px;
   overflow: hidden;
 }
 
@@ -223,7 +254,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
+  line-height: 1.25;
+  transition: all 0.25s ease;
 }
 
 .equipment-pill.available {
@@ -298,11 +330,16 @@
   white-space: pre-line;
 }
 
-/* --- АДАПТАЦИЯ КАРТОЧКИ ПОД УЗКИЕ ЭКРАНЫ (В СТИЛЕ ШАПКИ) --- */
+/* АДАПТАЦИЯ КАРТОЧКИ ПОД УЗКИЕ ЭКРАНЫ */
 @media (max-width: 440px) {
   .frame-16 {
     padding: 16px;
     gap: 10px;
+  }
+
+  .frame-16:not(.expanded) {
+    height: clamp(420px, calc(100dvh - 165px), 570px);
+    max-height: clamp(420px, calc(100dvh - 165px), 570px);
   }
 
   .rectangle-14 {
@@ -344,9 +381,20 @@
     flex-basis: 17px;
   }
 
+  /* Шрифт оборудования пока НЕ уменьшаем */
+  .frame-16:not(.expanded) .equipment-container {
+    max-height: 36px;
+  }
+}
+
+@media (max-width: 390px) {
   .equipment-pill {
-    font-size: 11px;
-    padding: 5px 10px;
+    font-size: 11.5px;
+    padding: 5px 11px;
+  }
+
+  .frame-16:not(.expanded) .equipment-container {
+    max-height: 34px;
   }
 }
 
@@ -354,6 +402,11 @@
   .frame-16 {
     padding: 14px;
     gap: 9px;
+  }
+
+  .frame-16:not(.expanded) {
+    height: clamp(400px, calc(100dvh - 155px), 550px);
+    max-height: clamp(400px, calc(100dvh - 155px), 550px);
   }
 
   .rectangle-14 {
@@ -393,8 +446,12 @@
   }
 
   .equipment-pill {
-    font-size: 10px;
-    padding: 4px 8px;
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+
+  .frame-16:not(.expanded) .equipment-container {
+    max-height: 32px;
   }
 }
 
@@ -403,6 +460,11 @@
     padding: 12px;
     gap: 8px;
     border-radius: 12px;
+  }
+
+  .frame-16:not(.expanded) {
+    height: clamp(385px, calc(100dvh - 150px), 530px);
+    max-height: clamp(385px, calc(100dvh - 150px), 530px);
   }
 
   .rectangle-14 {
@@ -447,32 +509,81 @@
   }
 
   .equipment-pill {
-    font-size: 10px;
-    padding: 4px 7px;
+    font-size: 10.5px;
+    padding: 4px 9px;
+  }
+
+  .frame-16:not(.expanded) .equipment-container {
+    max-height: 30px;
   }
 }
 
 @media (max-height: 720px) {
-  .rectangle-14 { height: 180px; }
-  .frame-16 { padding: 14px 16px; gap: 10px; }
-  .recipe-desc { -webkit-line-clamp: 1; }
-  .equipment-container { max-height: 30px; }
-  .frame-16.expanded .recipe-desc { -webkit-line-clamp: unset; }
-  .frame-16.expanded .equipment-container { max-height: none; }
+  .rectangle-14 {
+    height: 180px;
+  }
+
+  .frame-16 {
+    padding: 14px 16px;
+    gap: 8px;
+  }
+
+  .frame-16:not(.expanded) {
+    height: clamp(410px, calc(100dvh - 160px), 545px);
+    max-height: clamp(410px, calc(100dvh - 160px), 545px);
+  }
+
+  .frame-16:not(.expanded) .rectangle-14 {
+    height: clamp(140px, 25dvh, 180px);
+  }
+
+  .recipe-desc {
+    -webkit-line-clamp: 1;
+  }
+
+  .equipment-container {
+    max-height: 36px;
+  }
+
+  .frame-16:not(.expanded) .equipment-container {
+    max-height: 34px;
+  }
+
+  .frame-16.expanded .recipe-desc {
+    -webkit-line-clamp: unset;
+  }
+
+  .frame-16.expanded .equipment-container {
+    max-height: none;
+  }
 }
 
-/* Кнопка «Посмотреть рецепт» / «Назад» (свайпы и карточка в планировщике) */
+/* КНОПКА «ПОСМОТРЕТЬ РЕЦЕПТ» / «НАЗАД» */
 .div5 {
   background: var(--primary-color) !important;
   border-radius: 12px;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none;
   width: 100%;
+  min-height: 52px;
   height: 52px;
+  padding: 0 !important;
+  margin: 8px 0 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+  flex: 0 0 52px;
   cursor: pointer;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.25s ease;
+}
+
+.frame-16:not(.expanded) .div5 {
+  margin-top: 8px;
+}
+
+.frame-16.expanded .div5 {
+  margin-top: 10px;
 }
 
 .div5:hover {
@@ -485,11 +596,16 @@
   font-size: 16px;
   font-weight: 700;
   text-align: center;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
 }
 
 @media (max-width: 440px) {
   .div5 {
+    min-height: 46px;
     height: 46px;
+    flex-basis: 46px;
     border-radius: 10px;
   }
 
@@ -500,7 +616,9 @@
 
 @media (max-width: 350px) {
   .div5 {
+    min-height: 42px;
     height: 42px;
+    flex-basis: 42px;
   }
 
   .div6 {
@@ -509,5 +627,9 @@
 }
 
 @media (max-height: 720px) {
-  .div5 { height: 46px; }
+  .div5 {
+    min-height: 46px;
+    height: 46px;
+    flex-basis: 46px;
+  }
 }

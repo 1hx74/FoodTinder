@@ -213,6 +213,56 @@ async function loadCurrentRecipeHyperText() {
     }
 }
 
+/**
+ * В свёрнутом виде показывает ТОЛЬКО первую строку оборудования.
+ * В развёрнутом — все пилюли.
+ * Скрытие по реальной позиции (offsetTop) — вторая строка никогда не видна.
+ */
+function updateEquipmentVisibility() {
+    const container = document.getElementById("recipe-equipment");
+    const cardEl = document.getElementById("recipe-card");
+    if (!container || !cardEl) return;
+
+    const pills = Array.from(container.querySelectorAll(".equipment-pill"));
+    if (pills.length === 0) return;
+
+    const isExpanded = cardEl.classList.contains("expanded");
+
+    // Сначала показываем всё, чтобы корректно измерить позиции
+    pills.forEach(p => {
+        p.style.display = "";
+    });
+
+    if (isExpanded) {
+        return;
+    }
+
+    // В свёрнутом виде оставляем только первую строку
+    const firstTop = pills[0].offsetTop;
+
+    pills.forEach((pill) => {
+        if (pill.offsetTop > firstTop + 4) {
+            pill.style.display = "none";
+        } else {
+            pill.style.display = "";
+        }
+    });
+}
+
+/**
+ * Принудительный пересчёт высоты карточки
+ * (чтобы рамка + кнопка корректно отображались)
+ */
+function forceCardLayout() {
+    const cardEl = document.getElementById("recipe-card");
+    if (!cardEl) return;
+
+    cardEl.style.height = "";
+    cardEl.style.maxHeight = "";
+    cardEl.style.overflow = "";
+    void cardEl.offsetHeight;
+}
+
 /*
 - 6. renderRecipe(recipe)
  *
@@ -244,6 +294,8 @@ async function renderRecipe(recipe) {
         if (cardEl) cardEl.style.display = "none";
         if (controlsEl) controlsEl.style.display = "none";
         if (emptyEl) emptyEl.style.display = "flex";
+        document.documentElement.classList.remove("is-recipe-expanded");
+        document.body.classList.remove("is-recipe-expanded");
         return;
     }
 
@@ -267,12 +319,21 @@ async function renderRecipe(recipe) {
     }
 
     if (cardEl) {
-        cardEl.classList.remove("swipe-left", "swipe-right");
+        cardEl.classList.remove("swipe-left", "swipe-right", "expanded");
+        document.documentElement.classList.remove("is-recipe-expanded");
+        document.body.classList.remove("is-recipe-expanded");
+
+        const btnText = document.getElementById("toggle-btn-text");
+        if (btnText) btnText.innerText = "Посмотреть рецепт";
 
         cardEl.style.transition = "";
         cardEl.style.transform = "";
         cardEl.style.opacity = "";
     }
+
+    // Скрываем вторую строку оборудования + пересчитываем высоту
+    updateEquipmentVisibility();
+    forceCardLayout();
 }
 
 /* 7. fetchSingleRecipe()
@@ -788,11 +849,22 @@ document.addEventListener("DOMContentLoaded", () => {
                     toggleBtn.dataset.loading = "false";
                     toggleBtn.disabled = false;
                     cardEl.classList.add("expanded");
+                    document.documentElement.classList.add("is-recipe-expanded");
+                    document.body.classList.add("is-recipe-expanded");
                     if (btnText) btnText.innerText = "Свернуть";
+
+                    updateEquipmentVisibility();
+                    forceCardLayout();
                 }
             } else {
                 cardEl.classList.remove("expanded");
+                document.documentElement.classList.remove("is-recipe-expanded");
+                document.body.classList.remove("is-recipe-expanded");
                 if (btnText) btnText.innerText = "Посмотреть рецепт";
+
+                updateEquipmentVisibility();
+                forceCardLayout();
+
                 window.scrollTo({
                     top: 0,
                     behavior: "smooth"
@@ -800,4 +872,13 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
+});
+
+// Обновляем видимость оборудования при изменении размера окна
+window.addEventListener("resize", () => {
+    clearTimeout(window.__equipmentResizeTimer);
+    window.__equipmentResizeTimer = setTimeout(() => {
+        updateEquipmentVisibility();
+        forceCardLayout();
+    }, 100);
 });
