@@ -15,8 +15,21 @@
   // 2. ЗАГРУЗКА ДАННЫХ ОТ СЕРВЕРА
   async function loadAchievements() {
     try {
-      const data = await rawRequest("/api/db/achievements", { method: "GET" });
-      renderAchievements(data.achievements || []);
+      const token = localStorage.getItem("accessToken");
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+      const response = await fetch("/api/db/achievements", {
+        method: "GET",
+        headers,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Ошибка загрузки (${response.status})`);
+      }
+
+      const data = await response.json();
+      const items = Array.isArray(data) ? data : (data.achievements || []);
+      renderAchievements(items);
     } catch (error) {
       console.error("Ошибка загрузки достижений:", error);
       container.innerHTML = `<div style="color: red; text-align: center; grid-column: span 2;">${error.message || "Не удалось загрузить достижения"}</div>`;
