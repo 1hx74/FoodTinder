@@ -20,10 +20,9 @@
       const data = await window.AuthAPI.getAchievements();
       const items = Array.isArray(data) ? data : (data?.achievements || []);
       renderAchievements(items);
-    } catch (error) {
-      console.error("Ошибка загрузки достижений:", error);
+    } catch (_) {
       if (container) {
-        container.innerHTML = `<div style="color: red; text-align: center; grid-column: span 2;">${error.message || "Не удалось загрузить достижения"}</div>`;
+        container.innerHTML = "";
       }
     }
   }
