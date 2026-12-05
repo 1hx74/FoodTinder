@@ -1,6 +1,6 @@
 /**
-- ДЛЯ ЧЕГО: Это единый глобальный сервис авторизации и поддержания сессии.
-- Он управляет сетевыми запросами и глобальным кешем в localStorage.
+ * ДЛЯ ЧЕГО: Это единый глобальный сервис авторизации и поддержания сессии.
+ * Он управляет сетевыми запросами и глобальным кешем в localStorage.
  */
 
 // API на том же хосте: запросы идут на /api/...
@@ -203,6 +203,44 @@ function clearCachedAvatar() {
     } catch (_) {}
 }
 
+/**
+ * Достаёт username из ответа auth или из объекта профиля /api/db/me.
+ * Не обрезает email по @ — имя всегда должно приходить с бэка.
+ */
+function pickUsername(...sources) {
+    for (const source of sources) {
+        if (!source) continue;
+
+        if (typeof source === "string") {
+            const trimmed = source.trim();
+            if (trimmed) return trimmed;
+            continue;
+        }
+
+        if (typeof source === "object") {
+            const candidate =
+                source.username ||
+                source.user?.username ||
+                source.name ||
+                source.user?.name ||
+                null;
+
+            if (typeof candidate === "string" && candidate.trim()) {
+                return candidate.trim();
+            }
+        }
+    }
+    return null;
+}
+
+function persistUsername(username) {
+    if (typeof username === "string" && username.trim()) {
+        localStorage.setItem("username", username.trim());
+        return username.trim();
+    }
+    return null;
+}
+
 function formatAuthErrorMessage(status, rawState) {
     const state = String(rawState || "").trim();
 
@@ -272,7 +310,7 @@ async function rawRequest(endpoint, { method = "GET", body, redirectToSwipeOnDec
         headers["Authorization"] = `Bearer ${token}`;
     }
 
-    const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
 
     let response;
     try {
@@ -300,6 +338,41 @@ async function rawRequest(endpoint, { method = "GET", body, redirectToSwipeOnDec
     return data;
 }
 
+/**
+ * После успешного входа/регистрации:
+ * 1) username из ответа auth
+ * 2) иначе username из /api/db/me
+ * 3) иначе pendingUsername (только регистрация)
+ * Email больше не режем по @.
+ */
+async function resolveAndPersistUsername({ authData, pendingUsername } = {}) {
+    let username = pickUsername(authData, pendingUsername);
+
+    if (!username) {
+        try {
+            const profile = await rawRequest("/api/db/me", { method: "GET" });
+            username = pickUsername(profile);
+
+            // Кешируем профиль сразу, чтобы шапка и аккаунт видели одни данные
+            if (profile && typeof profile === "object") {
+                try {
+                    localStorage.setItem("global_cache_profile", JSON.stringify(profile));
+                } catch (_) {}
+            }
+        } catch (e) {
+            console.warn("[api.js] Не удалось получить username из /api/db/me:", e);
+        }
+    }
+
+    if (username) {
+        persistUsername(username);
+    } else {
+        console.warn("[api.js] Backend не вернул username ни в auth, ни в /api/db/me");
+    }
+
+    return username;
+}
+
 const AuthAPI = {
     compressAvatarFile,
     handleExpiredSession,
@@ -307,6 +380,8 @@ const AuthAPI = {
     async login(email, password) {
         clearCachedAvatar();
         clearCachedEquipment();
+        localStorage.removeItem("global_cache_profile");
+
         const data = await rawRequest("/api/auth/login", {
             method: "POST",
             body: { email: email, password }
@@ -314,9 +389,10 @@ const AuthAPI = {
 
         if (data && data.access_token) {
             tokenStorage.set(data.access_token);
-            const extractedUsername = data.username || email.split("@")[0];
-            localStorage.setItem("username", extractedUsername);
             localStorage.setItem("email", email);
+
+            // Имя только с бэка (auth-ответ или /api/db/me), без email.split("@")
+            await resolveAndPersistUsername({ authData: data });
         }
 
         return data;
@@ -339,21 +415,30 @@ const AuthAPI = {
     async verifyRegisterCode(email, code, customEndpoint = "/api/auth/register/verify") {
         clearCachedAvatar();
         clearCachedEquipment();
+        localStorage.removeItem("global_cache_profile");
+
         const data = await rawRequest(customEndpoint, {
             method: "POST",
             body: { email, code }
         });
+
         if (data && data.access_token) {
             tokenStorage.set(data.access_token);
-            const pendingUsername = sessionStorage.getItem("pendingUsername");
-            const extractedUsername = data.username || pendingUsername || email.split("@")[0];
-            localStorage.setItem("username", extractedUsername);
             localStorage.setItem("email", email);
+
+            const pendingUsername = sessionStorage.getItem("pendingUsername");
+
+            // Приоритет: auth → /api/db/me → pendingUsername с формы регистрации
+            await resolveAndPersistUsername({
+                authData: data,
+                pendingUsername
+            });
 
             // Стираем гостевые кэши после успешной регистрации
             localStorage.removeItem("guest_cache_liked_ids");
             localStorage.removeItem("guest_cache_disliked_ids");
         }
+
         return data;
     },
 
@@ -484,7 +569,11 @@ const AuthAPI = {
     async getCachedProfile() {
         const cacheKey = "global_cache_profile";
         let cached = localStorage.getItem(cacheKey);
-        if (cached) return JSON.parse(cached);
+        if (cached) {
+            try {
+                return JSON.parse(cached);
+            } catch (_) {}
+        }
 
         if (!this.isAuthenticated()) return null;
 
@@ -492,6 +581,13 @@ const AuthAPI = {
             const data = await this.getProfile();
             if (data) {
                 localStorage.setItem(cacheKey, JSON.stringify(data));
+
+                // Синхронизируем username в localStorage из /me
+                const username = pickUsername(data);
+                if (username) {
+                    persistUsername(username);
+                }
+
                 return data;
             }
         } catch (e) {
@@ -509,7 +605,23 @@ const AuthAPI = {
             method: "PATCH",
             body: profileData
         });
+
         localStorage.removeItem("global_cache_profile");
+
+        // Сразу обновляем отображаемое имя в шапке
+        const username = pickUsername(profileData, data);
+        if (username) {
+            persistUsername(username);
+        }
+
+        // Обновляем кеш профиля, если бэк вернул объект
+        if (data && typeof data === "object") {
+            try {
+                localStorage.setItem("global_cache_profile", JSON.stringify(data));
+            } catch (_) {}
+        }
+
+        this.updateHeaderUI();
         return data;
     },
 
@@ -589,8 +701,8 @@ const AuthAPI = {
 
     async getNextRecipeId(excludedRecipeIds = [], customEndpoint = "/api/db/recipes/next") {
         if (!this.isAuthenticated()) {
-            const liked = this.getGuestReactionIds('liked');
-            const disliked = this.getGuestReactionIds('disliked');
+            const liked = this.getGuestReactionIds("liked");
+            const disliked = this.getGuestReactionIds("disliked");
 
             let prefs = {};
             try {
@@ -821,7 +933,21 @@ const AuthAPI = {
         const profileLetter = document.getElementById("profile-letter");
 
         const isAuth = this.isAuthenticated();
-        const username = localStorage.getItem("username");
+        let username = localStorage.getItem("username");
+
+        // Если в localStorage пусто/устарело — подтянем из кеша профиля
+        if (isAuth && !username) {
+            try {
+                const cachedProfile = localStorage.getItem("global_cache_profile");
+                if (cachedProfile) {
+                    const parsed = JSON.parse(cachedProfile);
+                    username = pickUsername(parsed);
+                    if (username) {
+                        persistUsername(username);
+                    }
+                }
+            } catch (_) {}
+        }
 
         if (isAuth && username) {
             if (authContainer) {
@@ -830,6 +956,28 @@ const AuthAPI = {
             if (profileLetter) {
                 profileLetter.innerText = username.charAt(0).toUpperCase();
             }
+            this.getMyAvatarUrl()
+                .then((url) => this.setHeaderAvatar(url))
+                .catch(() => this.setHeaderAvatar(null));
+        } else if (isAuth && !username) {
+            // Токен есть, имени ещё нет — догружаем /me и обновляем шапку
+            if (authContainer) {
+                authContainer.innerHTML = `<a href="/account/" class="div4">Аккаунт</a>`;
+            }
+            if (profileLetter) {
+                profileLetter.innerText = "А";
+            }
+
+            this.getCachedProfile()
+                .then((profile) => {
+                    const resolved = pickUsername(profile);
+                    if (resolved) {
+                        persistUsername(resolved);
+                        this.updateHeaderUI();
+                    }
+                })
+                .catch(() => {});
+
             this.getMyAvatarUrl()
                 .then((url) => this.setHeaderAvatar(url))
                 .catch(() => this.setHeaderAvatar(null));
