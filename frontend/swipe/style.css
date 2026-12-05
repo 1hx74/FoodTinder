@@ -24,6 +24,16 @@ body {
 }
 
 /* =========================================================
+   ШАПКА — ниже улетающей карточки
+   ========================================================= */
+
+.header-wrapper {
+  position: relative;
+  z-index: 100;
+  flex-shrink: 0;
+}
+
+/* =========================================================
    SPA-РЕЖИМ НА ОДНОЙ СТРАНИЦЕ (ПРОКРУТКА ВСЕЙ СТРАНИЦЫ)
    ========================================================= */
 
@@ -37,6 +47,8 @@ body {
   padding: 24px clamp(10px, 6vw, 24px) 56px clamp(10px, 6vw, 24px);
   overflow: visible !important;
   box-sizing: border-box;
+  position: relative;
+  z-index: 1;
 }
 
 /* В сжатом виде — без прокрутки, нижняя панель реакций чуть ниже с отступом от карточки */
@@ -66,6 +78,25 @@ html:not(.is-recipe-expanded) .frame-18,
 body:not(.is-recipe-expanded) .frame-18 {
   height: clamp(50px, 8dvh, 68px);
   margin-top: 10px;
+}
+
+/* =========================================================
+   ВО ВРЕМЯ УЛЁТА КАРТОЧКИ — не клипаем и рисуем поверх шапки
+   ========================================================= */
+
+html.is-card-flying,
+body.is-card-flying,
+html.is-card-flying .div,
+body.is-card-flying .div,
+html.is-card-flying .main-content,
+body.is-card-flying .main-content {
+  overflow: visible !important;
+}
+
+html.is-card-flying .frame-16,
+body.is-card-flying .frame-16 {
+  position: relative;
+  z-index: 1000;
 }
 
 /* Когда карточка развёрнута — возвращаем свободный рост и прокрутку страницы */
