@@ -310,23 +310,60 @@
         }
     }
 
-    async function shareShoppingList() {
-        const text = shoppingListText();
-        if (!text) return;
-        const title = "Список покупок";
-        if (typeof navigator.share === "function") {
-            try {
-                await navigator.share({ title, text });
-                return;
-            } catch (err) {
-                if (err && err.name === "AbortError") return;
-            }
-        }
+    function openTelegramShare(text) {
         const pageUrl = (window.location.protocol === "http:" || window.location.protocol === "https:")
             ? `${window.location.origin}${window.location.pathname}`
             : "";
         const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(text)}`;
         window.open(shareUrl, "_blank", "noopener,noreferrer");
+    }
+
+    /**
+     * 1) Системный share-sheet (если браузер/ОС умеют)
+     * 2) Иначе — старый fallback в Telegram
+     */
+    async function shareShoppingList() {
+        const text = shoppingListText();
+        if (!text) return;
+
+        const title = "Список покупок";
+
+        if (typeof navigator.share === "function") {
+            // 1) Файл — часть приложений принимает только files
+            try {
+                const file = new File([text], "shopping-list.txt", {
+                    type: "text/plain"
+                });
+                const filePayload = { files: [file], title, text };
+
+                if (
+                    typeof navigator.canShare !== "function" ||
+                    navigator.canShare(filePayload)
+                ) {
+                    await navigator.share(filePayload);
+                    return;
+                }
+            } catch (err) {
+                if (err && err.name === "AbortError") return;
+            }
+
+            // 2) Текст
+            try {
+                const textPayload = { title, text };
+                if (
+                    typeof navigator.canShare !== "function" ||
+                    navigator.canShare(textPayload)
+                ) {
+                    await navigator.share(textPayload);
+                    return;
+                }
+            } catch (err) {
+                if (err && err.name === "AbortError") return;
+            }
+        }
+
+        // Нет Web Share API или share не удался — Telegram
+        openTelegramShare(text);
     }
 
     document.addEventListener("DOMContentLoaded", () => {
