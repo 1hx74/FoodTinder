@@ -246,6 +246,26 @@ body.is-recipe-expanded .main-content {
   font-size: clamp(12px, 3.8vw, 14px);
   color: #555555;
 }
+.equipment-pill.equipment-more {
+  background-color: var(--primary-color, #964F4C);
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  min-width: 2em;
+  justify-content: center;
+  opacity: 1;
+}
+
+/* Серое многоточие, если хотя бы одного скрытого оборудования нет */
+.equipment-pill.equipment-more.equipment-more-unavailable {
+  background-color: #e0e0e0;
+  color: #777777;
+  opacity: 0.7;
+}
+
+.frame-16.expanded .equipment-more {
+  display: none !important;
+}
 
 @media (max-height: 720px) {
   .main-content {

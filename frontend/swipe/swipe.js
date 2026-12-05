@@ -503,7 +503,6 @@ async function loadCurrentRecipeHyperText() {
 /* =========================================================
    5. ОТОБРАЖЕНИЕ ОБОРУДОВАНИЯ
 ========================================================= */
-
 function updateEquipmentVisibility(targetCardEl = null) {
     const cardEl = targetCardEl || getActiveCardEl();
 
@@ -513,38 +512,92 @@ function updateEquipmentVisibility(targetCardEl = null) {
 
     if (!container || !cardEl) return;
 
+    let moreEl = container.querySelector(".equipment-more");
+
+    if (moreEl) {
+        moreEl.style.display = "none";
+    }
+
     const pills = Array.from(
-        container.querySelectorAll(".equipment-pill")
+        container.querySelectorAll(".equipment-pill:not(.equipment-more)")
     );
 
     if (pills.length === 0) return;
 
     const isExpanded = cardEl.classList.contains("expanded");
 
-    // Сначала показываем всё,
-    // чтобы корректно измерить позиции.
-
-    pills.forEach(p => {
-        p.style.display = "";
+    pills.forEach(pill => {
+        pill.style.display = "";
     });
 
-    if (isExpanded) {
-        return;
-    }
-
-    // В свёрнутом виде оставляем только первую строку.
+    if (isExpanded) return;
 
     const firstTop = pills[0].offsetTop;
+    const visible = [];
+    const hidden = [];
 
     pills.forEach(pill => {
         if (pill.offsetTop > firstTop + 4) {
             pill.style.display = "none";
+            hidden.push(pill);
         } else {
             pill.style.display = "";
+            visible.push(pill);
         }
     });
-}
 
+    if (hidden.length === 0) {
+        if (moreEl) {
+            moreEl.classList.remove("equipment-more-unavailable");
+        }
+        return;
+    }
+
+    if (!moreEl) {
+        moreEl = document.createElement("span");
+        moreEl.className = "equipment-pill equipment-more";
+        moreEl.setAttribute("aria-hidden", "true");
+        moreEl.textContent = "…";
+        container.appendChild(moreEl);
+    }
+
+    moreEl.style.display = "";
+
+    const placeMoreAfterLastVisible = () => {
+        const lastVisible = visible[visible.length - 1];
+
+        if (lastVisible && lastVisible.nextSibling !== moreEl) {
+            lastVisible.after(moreEl);
+        }
+    };
+
+    placeMoreAfterLastVisible();
+
+    // Если многоточие не помещается, скрываем ещё одну пилюлю.
+    while (
+        visible.length > 0 &&
+        moreEl.offsetTop > firstTop + 4
+    ) {
+        const last = visible.pop();
+
+        if (!last) break;
+
+        last.style.display = "none";
+        hidden.push(last);
+
+        placeMoreAfterLastVisible();
+    }
+
+    // Красное многоточие — только если ВСЁ скрытое оборудование есть.
+    const allHiddenAvailable = hidden.every(pill =>
+        pill.classList.contains("available")
+    );
+
+    moreEl.classList.toggle(
+        "equipment-more-unavailable",
+        !allHiddenAvailable
+    );
+}
 
 /* =========================================================
    6. ПЕРЕСЧЁТ РАЗМЕРОВ КАРТОЧКИ
