@@ -5,18 +5,33 @@
   box-sizing: border-box;
 }
 
+html, body {
+  align-items: flex-start;
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.div {
+  height: auto;
+  min-height: 100dvh;
+  max-height: none;
+  overflow: visible;
+}
+
 /* ==========================================================================
    ЦЕНТРАЛЬНЫЙ БЛОК ФОРМЫ ПРОФИЛЯ
    ========================================================================== */
 .main-content {
-  flex: 1;
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
   padding: 1.5vh clamp(14px, 5vw, 24px);
   width: 100%;
-  overflow-y: auto;
+  overflow: visible;
 }
 
 /* Секция большого аватара */

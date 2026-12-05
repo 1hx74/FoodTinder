@@ -1,4 +1,3 @@
-
 @import url('/common/base.css');
 
 *, *::before, *::after {
@@ -9,23 +8,30 @@
    1. ОБЩАЯ ПРОКРУТКА СТРАНИЦЫ
    ========================================= */
 
-/* Прокручивается весь контейнер вместе с шапкой */
+html, body {
+  align-items: flex-start;
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* Прокручивается вся страница вместе с шапкой */
 .div {
-  height: 100vh !important;
-  max-height: 880px !important;
-  min-height: 0 !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  max-height: none !important;
 
   display: flex !important;
   flex-direction: column !important;
 
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
+  overflow: visible !important;
 }
 
-/* Шапка прокручивается вместе с содержимым */
+/* Шапка из base.css (safe-area), просто в потоке документа */
 .header-wrapper {
   position: static !important;
-  flex: 0 0 64px !important;
+  flex: 0 0 auto !important;
 }
 
 /* =========================================
@@ -253,6 +259,6 @@
 
 @media (max-width: 350px) {
   .header-wrapper {
-    flex-basis: 56px !important;
+    flex: 0 0 auto !important;
   }
 }
