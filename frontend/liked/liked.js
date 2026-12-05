@@ -41,6 +41,87 @@
       : item;
   }
 
+  /*
+   * Отображение оборудования:
+   * - в свернутой карточке показываем первый ряд;
+   * - остальные плашки скрываем;
+   * - вместо скрытых плашек добавляем многоточие;
+   * - если среди скрытых есть недоступное оборудование,
+   *   многоточие получает дополнительный серый класс.
+   */
+  function updateEquipmentVisibility(card) {
+    const container = card?.querySelector("#recipe-equipment");
+    if (!container) return;
+
+    // Удаляем ранее созданное многоточие.
+    container.querySelectorAll(".equipment-more").forEach((item) => {
+      item.remove();
+    });
+
+    const equipment = Array.from(
+      container.querySelectorAll(".equipment-pill:not(.equipment-more)")
+    );
+
+    // Восстанавливаем все плашки перед новым расчётом.
+    equipment.forEach((item) => {
+      item.style.display = "";
+    });
+
+    // В раскрытой карточке показываем всё оборудование.
+    if (card.classList.contains("expanded")) return;
+
+    if (equipment.length <= 1) return;
+
+    // Определяем расположение плашек до их скрытия.
+    const firstRowTop = equipment[0].getBoundingClientRect().top;
+
+    const visible = equipment.filter((item) =>
+      Math.abs(item.getBoundingClientRect().top - firstRowTop) <= 1
+    );
+
+    const hidden = equipment.filter((item) =>
+      Math.abs(item.getBoundingClientRect().top - firstRowTop) > 1
+    );
+
+    // Если всё оборудование помещается в один ряд,
+    // многоточие не требуется.
+    if (hidden.length === 0) return;
+
+    // Скрываем оборудование, которое не поместилось в первый ряд.
+    hidden.forEach((item) => {
+      item.style.display = "none";
+    });
+
+    // Создаём многоточие.
+    const more = document.createElement("span");
+    more.className = "equipment-pill equipment-more";
+    more.textContent = "...";
+    more.setAttribute("aria-label", "Остальное оборудование");
+
+    container.appendChild(more);
+
+    // Если многоточие не помещается в первый ряд,
+    // освобождаем для него место.
+    while (
+      visible.length > 0 &&
+      Math.abs(more.getBoundingClientRect().top - firstRowTop) > 1
+    ) {
+      const lastVisible = visible.pop();
+
+      lastVisible.style.display = "none";
+      hidden.push(lastVisible);
+    }
+
+    // Проверяем скрытое оборудование на наличие недоступного.
+    const hasUnavailable = hidden.some((item) =>
+      item.classList.contains("unavailable")
+    );
+
+    if (hasUnavailable) {
+      more.classList.add("equipment-more-unavailable");
+    }
+  }
+
   // Показываем сообщение, только если карточек действительно не осталось
   // и больше нечего загружать.
   function updateEmptyState() {
@@ -214,6 +295,12 @@
         starSrc: "/swipe/star.svg",
         loadHyperText: false
       });
+
+      // Рассчитываем оборудование после заполнения карточки
+      // и её добавления в DOM.
+      requestAnimationFrame(() => {
+        updateEquipmentVisibility(card);
+      });
     }
 
     const toggleBtn = card.querySelector("#toggle-recipe-btn");
@@ -258,6 +345,11 @@
           toggleBtn.disabled = false;
           card.classList.add("expanded");
 
+          // В раскрытой карточке возвращаем всё оборудование.
+          requestAnimationFrame(() => {
+            updateEquipmentVisibility(card);
+          });
+
           if (btnLabel) btnLabel.innerText = "Свернуть";
 
           const yOffset = -80;
@@ -269,6 +361,11 @@
 
       } else {
         card.classList.remove("expanded");
+
+        // При сворачивании снова скрываем лишнее оборудование.
+        requestAnimationFrame(() => {
+          updateEquipmentVisibility(card);
+        });
 
         if (btnLabel) btnLabel.innerText = "Посмотреть рецепт";
 

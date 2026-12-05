@@ -33,6 +33,76 @@
     return withTimeout(Promise.all(loadPromises), 1200);
   }
 
+  /*
+- Отображение оборудования:
+- - в свернутой карточке показываем первый ряд;
+- - остальные плашки скрываем;
+- - вместо скрытых плашек добавляем многоточие;
+- - если среди скрытых есть недоступное оборудование,
+-   многоточие получает дополнительный серый класс.
+   */
+  function updateEquipmentVisibility(card) {
+    const container = card?.querySelector("#recipe-equipment");
+    if (!container) return;
+
+    container.querySelectorAll(".equipment-more").forEach((item) => {
+      item.remove();
+    });
+
+    const equipment = Array.from(
+      container.querySelectorAll(".equipment-pill:not(.equipment-more)")
+    );
+
+    equipment.forEach((item) => {
+      item.style.display = "";
+    });
+
+    if (card.classList.contains("expanded")) return;
+
+    if (equipment.length <= 1) return;
+
+    const firstRowTop = equipment[0].getBoundingClientRect().top;
+
+    const visible = equipment.filter((item) =>
+      Math.abs(item.getBoundingClientRect().top - firstRowTop) <= 1
+    );
+
+    const hidden = equipment.filter((item) =>
+      Math.abs(item.getBoundingClientRect().top - firstRowTop) > 1
+    );
+
+    if (hidden.length === 0) return;
+
+    hidden.forEach((item) => {
+      item.style.display = "none";
+    });
+
+    const more = document.createElement("span");
+    more.className = "equipment-pill equipment-more";
+    more.textContent = "...";
+    more.setAttribute("aria-label", "Остальное оборудование");
+
+    container.appendChild(more);
+
+    while (
+      visible.length > 0 &&
+      Math.abs(more.getBoundingClientRect().top - firstRowTop) > 1
+    ) {
+      const lastVisible = visible.pop();
+
+      lastVisible.style.display = "none";
+      hidden.push(lastVisible);
+    }
+
+    const hasUnavailable = hidden.some((item) =>
+      item.classList.contains("unavailable")
+    );
+
+    if (hasUnavailable) {
+      more.classList.add("equipment-more-unavailable");
+    }
+  }
+
   /* Удаление рецепта из избранного */
   async function handleRemoveFavorite(recipeId, cardEl, removeBtn) {
     if (!recipeId || !cardEl) return;
@@ -68,6 +138,7 @@
           loadedCount = Math.max(0, loadedCount - 1);
         }
       }
+      hasMore = loadedCount < allFavoriteIds.length;
     }
 
     cardEl.style.transition = "all 0.24s ease";
@@ -152,7 +223,7 @@
   }
 
   /* Создание DOM-элемента одной карточки */
-  function createRecipeCard(recipe) {
+  async function createRecipeCard(recipe) {
     const card = buildCardMarkup();
     if (recipe.recipe_id !== undefined && recipe.recipe_id !== null) {
       card.dataset.recipeId = String(recipe.recipe_id);
@@ -165,9 +236,15 @@
     });
 
     if (window.RecipeCard && typeof window.RecipeCard.fill === "function") {
-      window.RecipeCard.fill(card, recipe, {
-        starSrc: "/swipe/star.svg",
-        loadHyperText: false
+      await Promise.resolve(
+        window.RecipeCard.fill(card, recipe, {
+          starSrc: "/swipe/star.svg",
+          loadHyperText: false
+        })
+      );
+
+      requestAnimationFrame(() => {
+        updateEquipmentVisibility(card);
       });
     }
 
@@ -199,6 +276,9 @@
           toggleBtn.dataset.loading = "false";
           toggleBtn.disabled = false;
           card.classList.add("expanded");
+          requestAnimationFrame(() => {
+            updateEquipmentVisibility(card);
+          });
           if (btnLabel) btnLabel.innerText = "Свернуть";
 
           const yOffset = -80;
@@ -207,6 +287,9 @@
         }
       } else {
         card.classList.remove("expanded");
+        requestAnimationFrame(() => {
+          updateEquipmentVisibility(card);
+        });
         if (btnLabel) btnLabel.innerText = "Посмотреть рецепт";
 
         const yOffset = -80;
@@ -271,9 +354,14 @@
         })
       );
 
-      for (const recipe of fullRecipes.filter(Boolean)) {
+      const cards = await Promise.all(
+        fullRecipes.filter(Boolean).map((recipe) => createRecipeCard(recipe))
+      );
+
+      for (const card of cards) {
         if (listEl) {
-          listEl.appendChild(createRecipeCard(recipe));
+          listEl.appendChild(card);
+          updateEquipmentVisibility(card);
         }
       }
 
@@ -315,6 +403,15 @@
     }
   }
 
+  function refreshAllEquipmentVisibility() {
+    const listEl = document.getElementById("favorites-list");
+    if (!listEl) return;
+
+    listEl.querySelectorAll(".frame-16").forEach((card) => {
+      updateEquipmentVisibility(card);
+    });
+  }
+
   /* Инициализация страницы и подгрузки по 5 карточек при прокрутке */
   document.addEventListener("DOMContentLoaded", async () => {
     if (!window.AuthAPI || !window.AuthAPI.isAuthenticated()) {
@@ -327,6 +424,9 @@
     checkAndLoadMore();
 
     window.addEventListener("scroll", checkAndLoadMore, { passive: true });
-    window.addEventListener("resize", checkAndLoadMore, { passive: true });
+    window.addEventListener("resize", () => {
+      refreshAllEquipmentVisibility();
+      checkAndLoadMore();
+    }, { passive: true });
   });
 })();

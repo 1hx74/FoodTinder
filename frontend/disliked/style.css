@@ -160,3 +160,21 @@ body {
     margin-bottom: 10px;
   }
 }
+
+/* Многоточие вместо скрытого оборудования */
+.equipment-pill.equipment-more {
+  background-color: var(--primary-color, #964F4C);
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  min-width: 2em;
+  justify-content: center;
+  opacity: 1;
+}
+
+/* Многоточие, если среди скрытого оборудования есть недоступное */
+.equipment-pill.equipment-more.equipment-more-unavailable {
+  background-color: #e0e0e0;
+  color: #777777;
+  opacity: 0.7;
+}
