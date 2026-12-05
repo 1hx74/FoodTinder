@@ -131,8 +131,12 @@ def recommend_recipe_id(
     берём самый давно показанный (цикл), а не ошибку и не пустой ответ.
     """
     excluded_set = set(excluded_recipe_ids)
-    pool = [item for item in candidates if item.recipe_id not in excluded_set] if excluded_set else list(candidates)
-    if not pool:
-        pool = list(candidates)
-    picked = _engine.next_recipe(pool, user)
-    return None if picked is None else picked.recipe_id
+    fresh = [item for item in candidates if item.recipe_id not in excluded_set]
+    if fresh:
+        picked = _engine.next_recipe(list(fresh), user)
+        return None if picked is None else picked.recipe_id
+    if not candidates:
+        return None
+    # все уже показывали — берём самый давний, как обещает комментарий выше
+    history = user.seen_history if user.seen_history else excluded_recipe_ids
+    return least_recent_recipe_id(candidates, history)

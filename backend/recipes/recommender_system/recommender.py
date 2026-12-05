@@ -48,8 +48,8 @@ class RecipeRecommender:
 
     Args:
         base_tag_score: базовый балл для каждого тега (по умолчанию 2.0)
-        like_step: шаг прибавки к весу тега при лайке (по умолчанию 0.9)
-        favorite_step: шаг прибавки к весу тега при добавлении в избранное (по умолчанию 1.6)
+        like_step: шаг прибавки к весу тега при лайке (по умолчанию 1.6)
+        favorite_step: шаг прибавки к весу тега при добавлении в избранное (по умолчанию 0.9)
         dislike_step: шаг изменения веса тега при дизлайке (по умолчанию -0.45)
         skip_step: шаг изменения веса тега при пропуске (по умолчанию -0.15)
         min_tag_delta: нижний порог изменения веса тега (по умолчанию -1.5)
@@ -64,8 +64,8 @@ class RecipeRecommender:
     def __init__(
             self,
             base_tag_score: float = 2.0,
-            like_step: float = 0.9,
-            favorite_step: float = 1.6,
+            like_step: float = 1.6,
+            favorite_step: float = 0.9,
             dislike_step: float = -0.45,
             skip_step: float = -0.15,
             min_tag_delta: float = -1.5,

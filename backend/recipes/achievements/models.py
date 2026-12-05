@@ -4,6 +4,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    Text,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -20,7 +21,8 @@ class Achievement(Base):
     code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
     title: Mapped[str] = mapped_column(String(128), nullable=False)
     description: Mapped[str] = mapped_column(String(512), nullable=False)
-    icon_url: Mapped[str] = mapped_column(String(512), nullable=False)
+    # data: URI иконок длиннее 512 символов, поэтому TEXT
+    icon_url: Mapped[str] = mapped_column(Text, nullable=False)
     metric_type: Mapped[str] = mapped_column(String(32), nullable=False)
     action: Mapped[str | None] = mapped_column(String(32), nullable=True)
     tag: Mapped[str | None] = mapped_column(String(32), nullable=True)

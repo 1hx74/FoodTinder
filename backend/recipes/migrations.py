@@ -72,6 +72,17 @@ _STATEMENTS = [
     SET hypertext_url = regexp_replace(hypertext_url, '^https?://[^/]+', '')
     WHERE hypertext_url ~ '^https?://[^/]+/api/db/'
     """,
+    # иконки достижений — data: URI, в VARCHAR(512) не влезают
+    """
+    DO $$
+    BEGIN
+        IF EXISTS (SELECT 1 FROM information_schema.columns
+                   WHERE table_schema = current_schema()
+                     AND table_name = 'achievements' AND column_name = 'icon_url') THEN
+            ALTER TABLE achievements ALTER COLUMN icon_url TYPE TEXT;
+        END IF;
+    END $$
+    """,
 ]
 
 

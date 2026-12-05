@@ -9,7 +9,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from achievements.models import Achievement, UserAchievement
-from models import ReactionAction, Recipe, RecipeReaction
+from models import ReactionAction, Recipe, RecipeReaction, UserPreferences
 
 _DATA_FILE = Path(__file__).resolve().with_name("achievements.json")
 
@@ -68,6 +68,14 @@ async def _get_user_metrics(
     metrics: dict[tuple[str, str | None, str | None], int] = {
         ("registration", None, None): 1,
     }
+
+    diets = (
+        await session.execute(
+            select(UserPreferences.diets).where(UserPreferences.user_id == user_id)
+        )
+    ).scalar_one_or_none()
+    # first_diet: target_count=1 — открывается, если выбрана хотя бы одна диета
+    metrics[("diet", None, None)] = len([d for d in (diets or []) if d])
 
     action_counts_rows = (
         await session.execute(
