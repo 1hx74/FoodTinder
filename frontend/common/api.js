@@ -160,7 +160,6 @@ async function compressAvatarFile(file, {
             return file;
         }
 
-        // Не ухудшаем файл, если сжатый вариант оказался крупнее оригинала (например, компактный GIF/PNG)
         if (scale === 1 && compressedBlob.size >= file.size) {
             return file;
         }
@@ -203,10 +202,6 @@ function clearCachedAvatar() {
     } catch (_) {}
 }
 
-/**
- * Достаёт username из ответа auth или из объекта профиля /api/db/me.
- * Не обрезает email по @ — имя всегда должно приходить с бэка.
- */
 function pickUsername(...sources) {
     for (const source of sources) {
         if (!source) continue;
@@ -338,13 +333,6 @@ async function rawRequest(endpoint, { method = "GET", body, redirectToSwipeOnDec
     return data;
 }
 
-/**
- * После успешного входа/регистрации:
- * 1) username из ответа auth
- * 2) иначе username из /api/db/me
- * 3) иначе pendingUsername (только регистрация)
- * Email больше не режем по @.
- */
 async function resolveAndPersistUsername({ authData, pendingUsername } = {}) {
     let username = pickUsername(authData, pendingUsername);
 
@@ -353,7 +341,6 @@ async function resolveAndPersistUsername({ authData, pendingUsername } = {}) {
             const profile = await rawRequest("/api/db/me", { method: "GET" });
             username = pickUsername(profile);
 
-            // Кешируем профиль сразу, чтобы шапка и аккаунт видели одни данные
             if (profile && typeof profile === "object") {
                 try {
                     localStorage.setItem("global_cache_profile", JSON.stringify(profile));
@@ -391,7 +378,6 @@ const AuthAPI = {
             tokenStorage.set(data.access_token);
             localStorage.setItem("email", email);
 
-            // Имя только с бэка (auth-ответ или /api/db/me), без email.split("@")
             await resolveAndPersistUsername({ authData: data });
         }
 
@@ -403,7 +389,6 @@ const AuthAPI = {
         this.updateHeaderUI();
     },
 
-    // Шаг 1 регистрации: отправляет код на почту, возвращает { code: 200, state: "OK" }
     async register(email, username, password, customEndpoint = "/api/auth/register") {
         return await rawRequest(customEndpoint, {
             method: "POST",
@@ -411,7 +396,6 @@ const AuthAPI = {
         });
     },
 
-    // Шаг 2 регистрации: подтверждает код и сразу авторизует пользователя
     async verifyRegisterCode(email, code, customEndpoint = "/api/auth/register/verify") {
         clearCachedAvatar();
         clearCachedEquipment();
@@ -428,13 +412,11 @@ const AuthAPI = {
 
             const pendingUsername = sessionStorage.getItem("pendingUsername");
 
-            // Приоритет: auth → /api/db/me → pendingUsername с формы регистрации
             await resolveAndPersistUsername({
                 authData: data,
                 pendingUsername
             });
 
-            // Стираем гостевые кэши после успешной регистрации
             localStorage.removeItem("guest_cache_liked_ids");
             localStorage.removeItem("guest_cache_disliked_ids");
         }
@@ -442,7 +424,6 @@ const AuthAPI = {
         return data;
     },
 
-    // Шаг 1 восстановления пароля: отправляет почту + новый пароль, на почту уходит код
     async recoverPassword(email, newPassword, customEndpoint = "/api/auth/password/recover") {
         return await rawRequest(customEndpoint, {
             method: "POST",
@@ -450,7 +431,6 @@ const AuthAPI = {
         });
     },
 
-    // Шаг 2 восстановления пароля: подтверждает код, меняет пароль и сбрасывает старые сессии
     async verifyPasswordRecovery(email, code, customEndpoint = "/api/auth/password/recover/verify") {
         const data = await rawRequest(customEndpoint, {
             method: "POST",
@@ -517,8 +497,6 @@ const AuthAPI = {
         return normalizePreferences(null);
     },
 
-    // --- СХЕМА КЕШИРОВАНИЯ И ПРОВЕРОК ---
-
     async getCachedEquipment({ forceRefresh = false } = {}) {
         if (!forceRefresh) {
             const cached = readCachedEquipment();
@@ -582,7 +560,6 @@ const AuthAPI = {
             if (data) {
                 localStorage.setItem(cacheKey, JSON.stringify(data));
 
-                // Синхронизируем username в localStorage из /me
                 const username = pickUsername(data);
                 if (username) {
                     persistUsername(username);
@@ -600,6 +577,10 @@ const AuthAPI = {
         return await rawRequest("/api/db/me", { method: "GET" });
     },
 
+    async getAchievements(customEndpoint = "/api/db/achievements") {
+        return await rawRequest(customEndpoint, { method: "GET" });
+    },
+
     async updateProfile(profileData) {
         const data = await rawRequest("/api/db/me", {
             method: "PATCH",
@@ -608,13 +589,11 @@ const AuthAPI = {
 
         localStorage.removeItem("global_cache_profile");
 
-        // Сразу обновляем отображаемое имя в шапке
         const username = pickUsername(profileData, data);
         if (username) {
             persistUsername(username);
         }
 
-        // Обновляем кеш профиля, если бэк вернул объект
         if (data && typeof data === "object") {
             try {
                 localStorage.setItem("global_cache_profile", JSON.stringify(data));
@@ -750,14 +729,12 @@ const AuthAPI = {
         });
     },
 
-    // Удаление лайка
     async removeFromLiked(recipeId) {
         return await rawRequest(`/api/db/recipes/liked/${encodeURIComponent(recipeId)}`, {
             method: "DELETE"
         });
     },
 
-    // Удаление дизлайка
     async removeFromDisliked(recipeId) {
         return await rawRequest(`/api/db/recipes/disliked/${encodeURIComponent(recipeId)}`, {
             method: "DELETE"
@@ -935,7 +912,6 @@ const AuthAPI = {
         const isAuth = this.isAuthenticated();
         let username = localStorage.getItem("username");
 
-        // Если в localStorage пусто/устарело — подтянем из кеша профиля
         if (isAuth && !username) {
             try {
                 const cachedProfile = localStorage.getItem("global_cache_profile");
@@ -960,7 +936,6 @@ const AuthAPI = {
                 .then((url) => this.setHeaderAvatar(url))
                 .catch(() => this.setHeaderAvatar(null));
         } else if (isAuth && !username) {
-            // Токен есть, имени ещё нет — догружаем /me и обновляем шапку
             if (authContainer) {
                 authContainer.innerHTML = `<a href="/account/" class="div4">Аккаунт</a>`;
             }
