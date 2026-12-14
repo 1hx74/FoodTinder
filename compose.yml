@@ -24,14 +24,16 @@ services:
     env_file:
       - ./backend/auth/.env
     environment:
-      JWT_PRIVATE_KEY_PATH: /run/secrets/jwt_private_key
+      JWT_PRIVATE_KEY_PATH: /app/secrets/jwt_private.pem
       # служебный admin — задаётся в .env в корне проекта; пусто = не создаётся
       SERVICE_ADMIN_EMAIL: ${SERVICE_ADMIN_EMAIL:-}
       SERVICE_ADMIN_PASSWORD: ${SERVICE_ADMIN_PASSWORD:-}
-    secrets:
-      - jwt_private_key
+    # ключ лежит на хосте: если его нет, auth создаст сам при старте
+    volumes:
+      - ./backend/auth/secrets:/app/secrets
+    # наружу не публикуем, только через caddy -> nginx
     ports:
-      - "8080:8000"
+      - "127.0.0.1:8080:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -49,12 +51,12 @@ services:
     env_file:
       - ./backend/recipes/.env
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
       fileloud:
-        condition: service_started
+        condition: service_healthy
     networks:
       - food-tinder-net
 
@@ -72,8 +74,14 @@ services:
       - "127.0.0.1:8001:8000"
     volumes:
       - fileloud_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     depends_on:
-      - minio
+      minio:
+        condition: service_healthy
     networks:
       - food-tinder-net
 
@@ -91,6 +99,11 @@ services:
     volumes:
       - minio_data:/data
     command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     networks:
       - food-tinder-net
 
@@ -134,9 +147,9 @@ services:
     image: nginx:1.27-alpine
     container_name: ft-nginx
     restart: unless-stopped
-    # Сайт и API на порту 80
-    ports:
-      - "80:80"
+    # наружу не публикуем: снаружи стоит caddy
+    expose:
+      - "80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./frontend:/usr/share/nginx/html:ro
@@ -147,17 +160,36 @@ services:
     networks:
       - food-tinder-net
 
+  # HTTPS: сертификат Let's Encrypt берётся сам для домена из DOMAIN
+  caddy:
+    image: caddy:2-alpine
+    container_name: ft-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      # пусто или не задано -> просто HTTP на порту 80 (локальный запуск)
+      DOMAIN: ${DOMAIN:-:80}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - nginx
+    networks:
+      - food-tinder-net
+
 
 volumes:
   pgdata:
   minio_data:
   fileloud_data:
   email_codes:
+  caddy_data:
+  caddy_config:
 
 networks:
   food-tinder-net:
     driver: bridge
-
-secrets:
-  jwt_private_key:
-    file: ./backend/auth/secrets/jwt_private.pem

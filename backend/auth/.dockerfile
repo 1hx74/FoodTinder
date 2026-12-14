@@ -12,7 +12,9 @@ RUN pip install -r requirements.txt
 COPY . .
 
 RUN useradd --create-home appuser
-USER appuser
+
+# entrypoint создаёт ключ JWT (от root) и запускает сервис от appuser
+ENTRYPOINT ["python", "entrypoint.py"]
 
 EXPOSE 8000
 

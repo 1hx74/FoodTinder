@@ -1,7 +1,10 @@
 .venv
 *.env
+.env.*
+!.env.example
 __pycache__
 *.pem
+*.pem.*
 *.DS_Store
 web/.DS_Store  
 .idea/ 

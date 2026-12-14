@@ -1,0 +1,4 @@
+# DOMAIN из корневого .env: домен -> HTTPS, ":80" -> HTTP без сертификата
+{$DOMAIN} {
+	reverse_proxy nginx:80
+}

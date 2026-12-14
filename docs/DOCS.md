@@ -2,7 +2,8 @@
 
 ## Запуск
 
-В корне репозитория (нужны файлы `.env` у сервисов и `backend/auth/secrets/jwt_private.pem`):
+В корне репозитория нужны файлы `.env` у сервисов (скопируйте их из `.env.example`, они одинаковые).
+Ключ `backend/auth/secrets/jwt_private.pem` создавать не обязательно: если его нет, auth сам сгенерирует его при старте.
 
 ```bash
 docker compose up -d --build
@@ -10,12 +11,12 @@ docker compose up -d --build
 
 Сайт откроется на порту 80:
 
-- локально: http://localhost/
-- на сервере: `http://<IP или домен>/`
+- локально: http://localhost/ (в корневом `.env` стоит `DOMAIN=:80`, HTTPS не включается);
+- на сервере с доменом: `https://<домен>/` — см. [deploy.md](deploy.md).
 
-`/` сразу открывает свайпы (`/swipe/`). Другие страницы — `/login/`, `/planner/`, `/account/` и т.д. Папка `frontend/home/` в репозитории есть, но сайт её не отдаёт: `/home/` отвечает 301 на свайпы.
+`/` сразу открывает свайпы (`/swipe/`). Другие страницы — `/login/`, `/planner/`, `/account/` и т.д. `/home/` отвечает 301 на свайпы.
 
-Фронт отдаёт контейнер `ft-nginx`: папка `frontend/` монтируется в `/usr/share/nginx/html`.
+Снаружи открыт только caddy (порты 80/443), он передаёт запросы в nginx. Фронт отдаёт контейнер `ft-nginx`: папка `frontend/` монтируется в `/usr/share/nginx/html`.
 Общие ассеты лежат в `frontend/common/` (`base.css` / `vars.css`, `api.js`, `auth-guard.js`, `recipe-card.css`, `recipe-card.js`).
 `frontend/common/api.js` ходит к API относительно текущего хоста (`/api/...`), поэтому IP сервера в JS прописывать не нужно.
 Не открывайте `index.html` как `file://` — запросы к API не уйдут.
@@ -28,13 +29,13 @@ docker compose up -d --build
 
 | Сервис    | Контейнер     | Docs                            | Доступ                     | Что делает                                                     |
 |-----------|---------------|---------------------------------|----------------------------|----------------------------------------------------------------|
-| auth      | ft-auth       | http://localhost:8080/docs      | открыт наружу (порт 8080)  | регистрация, логин, JWT, JWKS (`/api/auth/*`, `/.well-known/`) |
-| recipes   | ft-recipes    | http://localhost:8000/docs      | открыт наружу (порт 8000)  | рецепты, лайки/дизлайки/избранное, next, профиль и фильтры (`/api/db/*`, `/api/db/me`, `/api/db/me/preferences`) |
+| auth      | ft-auth       | http://localhost:8080/docs      | только localhost хоста     | регистрация, логин, JWT, JWKS (`/api/auth/*`, `/.well-known/`) |
+| recipes   | ft-recipes    | http://localhost:8000/docs      | только localhost хоста     | рецепты, лайки/дизлайки/избранное, next, профиль и фильтры (`/api/db/*`, `/api/db/me`, `/api/db/me/preferences`) |
 | fileloud  | ft-fileloud   | http://localhost:8001/docs      | только localhost хоста     | хранилище файлов (MinIO + SQLite), напрямую фронтом не используется |
 | media     | ft-media      | http://localhost:8002/docs      | только localhost хоста     | аватар, фото рецептов, гипертекст (`/api/db/me/avatar`, `/api/db/avatar/{id}`, `/api/db/image`, `/api/db/hyper-text`) |
 | email_verificator | ft-email-verificator | http://localhost:8003/docs | только localhost хоста | коды подтверждения почты (`/api/mail/send`, `/api/mail/verify`), вызывается только из auth |
 
-Сайт и всё API через nginx: http://localhost (порт 80).
+Сайт и всё API снаружи: http://localhost (порт 80), на сервере https://<домен>. Порты сервисов на хосте открыты только на 127.0.0.1.
 
 ReDoc у каждого сервиса тоже есть: замени `/docs` на `/redoc`.
 
@@ -42,7 +43,7 @@ MinIO (S3 для fileloud) и Postgres наружу не опубликован�
 
 ## Адрес сайта
 
-Сайт и API живут на одном хосте (порт 80). Ссылки на фото, аватар и гипертекст относительные (`/api/db/...`), поэтому с телефона по IP ноутбука или с домена они открываются сами, без `PUBLIC_BASE_URL`.
+Сайт и API живут на одном хосте. Ссылки на фото, аватар и гипертекст относительные (`/api/db/...`), поэтому с телефона по IP ноутбука или с домена они открываются сами, без `PUBLIC_BASE_URL`.
 После обновления кода: `docker compose up -d --build` — при старте recipes сам поправит уже сохранённые в БД абсолютные ссылки, базу удалять не нужно.
 
 ## Демо-рецепты
