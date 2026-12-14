@@ -1,5 +1,5 @@
 // Service worker PWA: кеширует только статику, /api/ не трогает
-const CACHE = "foodtinder-static-v1";
+const CACHE = "foodtinder-static-v2";
 const STATIC_RE = /\.(html|css|js|svg|png|ico|webmanifest)$/;
 const ICON_RE = /^\/common\/icons\//;
 
@@ -13,13 +13,21 @@ self.addEventListener("activate", (event) => {
     );
 });
 
+// Safari не принимает для перехода ответ с редиректом от service worker — отдаём копию без этой пометки
+async function clean(response) {
+    if (!response.redirected) return response;
+    const body = await response.blob();
+    return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
+}
+
 // страницы: сначала сеть, из кеша только без сети
 async function networkFirst(request) {
     const cache = await caches.open(CACHE);
     try {
         const response = await fetch(request);
-        if (response.ok) cache.put(request, response.clone());
-        return response;
+        // ответ после редиректа в кеш не кладём
+        if (response.ok && !response.redirected) cache.put(request, response.clone());
+        return await clean(response);
     } catch (e) {
         const cached = await cache.match(request, { ignoreSearch: true });
         if (cached) return cached;
@@ -32,7 +40,7 @@ async function staleWhileRevalidate(request) {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(request);
     const fresh = fetch(request).then((response) => {
-        if (response.ok) cache.put(request, response.clone());
+        if (response.ok && !response.redirected) cache.put(request, response.clone());
         return response;
     }).catch(() => cached);
     return cached || fresh;
