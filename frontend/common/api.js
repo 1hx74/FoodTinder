@@ -988,3 +988,8 @@ if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("/sw.js").catch(() => {});
     });
 }
+
+// PWA на iOS: помечаем standalone-режим классом (запасной вариант к display-mode)
+if (navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches) {
+    document.documentElement.classList.add("pwa");
+}

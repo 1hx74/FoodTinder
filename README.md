@@ -105,6 +105,10 @@ FoodTinder/
 - [docs/DOCS.md](docs/DOCS.md) — запуск, сервисы, демо-рецепты, почта, API
 - [docs/deploy.md](docs/deploy.md) — деплой на сервер с доменом и автодеплой из GitHub
 
+## 👥 Команда
+
+По истории коммитов: maryin, Kramchaninova, AnShestak0va, Валерия, nika, assman.
+
 ## Лицензия
 
 [MIT](LICENSE)

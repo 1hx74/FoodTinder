@@ -276,3 +276,33 @@ html, body {
     padding: 0 1px;
   }
 }
+/* --- PWA (установленное приложение): чуть опускаем шапку --- */
+/* В обычном браузере ничего не меняется. html.pwa ставит api.js для iOS */
+@media (display-mode: standalone) {
+  .header-wrapper {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+    height: calc(64px + env(safe-area-inset-top, 0px) + 8px);
+    min-height: calc(64px + env(safe-area-inset-top, 0px) + 8px);
+  }
+}
+
+html.pwa .header-wrapper {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+  height: calc(64px + env(safe-area-inset-top, 0px) + 8px);
+  min-height: calc(64px + env(safe-area-inset-top, 0px) + 8px);
+}
+
+/* Маленькие экраны: шапка ниже (56px) */
+@media (max-width: 350px) {
+  html.pwa .header-wrapper {
+    height: calc(56px + env(safe-area-inset-top, 0px) + 8px);
+    min-height: calc(56px + env(safe-area-inset-top, 0px) + 8px);
+  }
+}
+
+@media (display-mode: standalone) and (max-width: 350px) {
+  .header-wrapper {
+    height: calc(56px + env(safe-area-inset-top, 0px) + 8px);
+    min-height: calc(56px + env(safe-area-inset-top, 0px) + 8px);
+  }
+}
